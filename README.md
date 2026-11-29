@@ -1,6 +1,6 @@
 # KEICHA 2025 網站
 
-此 [GitHub repository](https://github.com/keicha2025/keicha2025)（`https://github.com/keicha2025/keicha2025.git`）是以 Jekyll 3.9.5 建置的靜態網站。網站目前使用 Firebase Authentication、Cloud Firestore 與 Firebase Hosting；部分表單通知及資料整合使用 Google Apps Script（GAS）。**目前沒有使用 Supabase**；README 舊有的 Supabase 整合、設定與安全建議已過時。
+此 [GitHub repository](https://github.com/keicha2025/keicha2025.github.io)（`https://github.com/keicha2025/keicha2025.github.io.git`）是以 Jekyll 3.9.5 建置的靜態網站。網站目前使用 Firebase Authentication、Cloud Firestore 與 Firebase Hosting；部分表單通知及資料整合使用 Google Apps Script（GAS）。**目前沒有使用 Supabase**；README 舊有的 Supabase 整合、設定與安全建議已過時。
 
 ## 本機開發
 

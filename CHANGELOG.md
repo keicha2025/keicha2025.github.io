@@ -28,6 +28,6 @@
 
 ## 2026-11-29 — Repository documentation
 
-- Update project and deployment documentation to reference `keicha2025/keicha2025` for repository, workflow, and Pages deployment links.
+- Update project and deployment documentation to reference `keicha2025/keicha2025.github.io` for repository, workflow, and Pages deployment links.
 
-專案與部署文件已更新為指向 `keicha2025/keicha2025` 儲存庫，正式站網址維持現行 GitHub Pages 網址。
+專案與部署文件已更新為指向 `keicha2025/keicha2025.github.io` 儲存庫，公開正式站網址為 `https://keicha2025.github.io/`。

@@ -7,8 +7,8 @@
 
 - 正式站 [GitHub Pages](https://keicha2025.github.io/)
 - 測試站 [Firebase Hosting](https://keicha-membership-system.web.app/)
-- 原始碼儲存庫 [`keicha2025/keicha2025`](https://github.com/keicha2025/keicha2025)（Git：`https://github.com/keicha2025/keicha2025.git`）
-- 工作流程 [Keicha Automated Deployment](https://github.com/keicha2025/keicha2025/actions/workflows/deploy.yml)
+- 原始碼儲存庫 [`keicha2025/keicha2025.github.io`](https://github.com/keicha2025/keicha2025.github.io)（Git：`https://github.com/keicha2025/keicha2025.github.io.git`）
+- 工作流程 [Keicha Automated Deployment](https://github.com/keicha2025/keicha2025.github.io/actions/workflows/deploy.yml)
 
 Firebase 測試站部署使用 Hosting 的 `live` 頻道。各分支推送共用同一個測試站網址。
 
@@ -24,7 +24,7 @@ Firebase 測試站部署使用 Hosting 的 `live` 頻道。各分支推送共用
    gh run watch <RUN_ID> --exit-status
    ```
 
-5. 開啟測試站和正式站，檢查本次改動已生效，確認 [github-pages 部署紀錄](https://github.com/keicha2025/keicha2025/deployments/github-pages) 的最新成功項目對應本次提交，並確認本機與 [`keicha2025/keicha2025` 的 `main`](https://github.com/keicha2025/keicha2025/tree/main) 指向同一提交。工作流程排隊、啟動或建置成功時，仍須等部署工作完成並核對網站。
+5. 開啟測試站和正式站，檢查本次改動已生效，確認 [github-pages 部署紀錄](https://github.com/keicha2025/keicha2025.github.io/deployments/github-pages) 的最新成功項目對應本次提交，並確認本機與 [`keicha2025/keicha2025.github.io` 的 `main`](https://github.com/keicha2025/keicha2025.github.io/tree/main) 指向同一提交。工作流程排隊、啟動或建置成功時，仍須等部署工作完成並核對網站。
 
 ## 重跑與手動發布
 
