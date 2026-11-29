@@ -25,3 +25,9 @@
 ## 2026-11-24 — Design system palette
 
 設計系統採用 README 的六個基礎色，狀態標籤範例一併對齊色票。
+
+## 2026-11-29 — Repository documentation
+
+- Update project and deployment documentation to reference `keicha2025/keicha2025` for repository, workflow, and Pages deployment links.
+
+專案與部署文件已更新為指向 `keicha2025/keicha2025` 儲存庫，正式站網址維持現行 GitHub Pages 網址。
