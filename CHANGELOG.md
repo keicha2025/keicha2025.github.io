@@ -55,3 +55,9 @@
 - Update `AGENTS.md`, `.agents/rules/AGENTS.md`, `README.md`, and `docs/DEPLOY_GUIDE.md` to deploy only to GitHub Pages production and discontinue Firebase Beta Hosting deployment.
 
 更新專案工作指示與部署文件，正式停用 Firebase Beta 測試站部署，僅保留 GitHub Pages 正式站部署流程。
+
+## 2026-12-23 — Fix email footer brand logo URL
+
+- Fix `KEICHA_logotype.png` image URL in `gas/core.gs`, `gas/denwa.gs`, and `admin.html` from `/keicha/images/KEICHA_logotype.png` to `/images/KEICHA_logotype.png`.
+
+修正 `gas/core.gs`、`gas/denwa.gs` 與 `admin.html` 信件模板底部 `KEICHA_logotype.png` 圖片路徑，移除多餘的 `/keicha` 前綴以正確顯示品牌標誌。

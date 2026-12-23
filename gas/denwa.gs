@@ -366,7 +366,7 @@ function sendConfirmationEmails(rowData, params) {
             <div style="border-top: 1px solid #eee; padding-top: 30px; text-align: center;">
               <p style="font-size: 11px; color: #94a3b8; margin: 0;">若有疑問請聯絡 LINE 官方帳號</p>
               <p style="font-size: 11px; color: #94a3b8; margin: 4px 0 20px; font-weight: bold;">@366qwylw</p>
-              <img src="https://keicha2025.github.io/keicha/images/KEICHA_logotype.png" alt="KEICHA" width="120" style="display: block; margin: 10px auto; border: 0;">
+              <img src="https://keicha2025.github.io/images/KEICHA_logotype.png" alt="KEICHA" width="120" style="display: block; margin: 10px auto; border: 0;">
               <p style="font-size: 9px; color: #cbd5e1; margin-top: 15px; letter-spacing: 3px;">© 2025 KEICHA ALL RIGHTS RESERVED.</p>
             </div>
           </div>
@@ -427,7 +427,7 @@ function sendReplyNotification(email, name, orderId, shopName, replyContent) {
           </div>
           <div style="border-top: 1px solid #eee; padding-top: 30px; text-align: center;">
             <p style="font-size: 11px; color: #94a3b8; margin: 0;">LINE ID: @366qwylw</p>
-            <img src="https://keicha2025.github.io/keicha/images/KEICHA_logotype.png" alt="KEICHA" width="120" style="display: block; margin: 10px auto; border: 0;">
+            <img src="https://keicha2025.github.io/images/KEICHA_logotype.png" alt="KEICHA" width="120" style="display: block; margin: 10px auto; border: 0;">
             <p style="font-size: 9px; color: #cbd5e1; margin-top: 15px; letter-spacing: 3px;">© 2025 KEICHA ALL RIGHTS RESERVED.</p>
           </div>
         </div>
