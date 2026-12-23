@@ -37,3 +37,9 @@
 - Add an info reminder under the note field in `denwa-form.html` advising customers to pre-fill meal selections when required by the restaurant.
 
 `denwa-form.html` 備註欄位下方新增提醒，建議顧客預先填寫部分店家於訂位時需確認的餐點內容。
+
+## 2026-12-23 — Admin email brand sender
+
+- Send admin notification emails using `from: SENDER_ALIAS` and `name: 'KEICHA'` (with fallback) across `gas/firebase_handler.gs`, `gas/core.gs`, and `gas/denwa.gs`.
+
+管理員通知信件已統一加上 `from: SENDER_ALIAS` 與 `name: 'KEICHA'` 寄件人設定（含失敗時退回預設寄件人），使寄給管理員的信件也以 KEICHA 品牌名義發送。

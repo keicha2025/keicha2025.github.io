@@ -297,9 +297,14 @@ function handleCardPayment(payload) {
         }
       }
       try {
-        GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody });
+        GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody, from: SENDER_ALIAS, name: 'KEICHA' });
       } catch (e2) {
-        console.error('Admin email failed: ' + e2);
+        console.error('Admin email with alias failed, trying default: ' + e2);
+        try {
+          GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody });
+        } catch (e3) {
+          console.error('Admin email failed: ' + e3);
+        }
       }
     } catch (e) {
       console.error('Failed to prepare card order creation email: ' + e);
@@ -370,7 +375,10 @@ function handleCardPayment(payload) {
         try { GmailApp.sendEmail(email, buyerSubject, '', { htmlBody: buyerBody, from: SENDER_ALIAS, name: 'KEICHA' }); } 
         catch (e1) { GmailApp.sendEmail(email, buyerSubject, '', { htmlBody: buyerBody }); }
       }
-      try { GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody }); } catch (e2) {}
+      try { GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody, from: SENDER_ALIAS, name: 'KEICHA' }); }
+      catch (e2) {
+        try { GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody }); } catch (e3) {}
+      }
     } catch (e) { console.error('Email notify failed: ' + e); }
 
     // 2. 呼叫 PCHome Pay API 取得付款連結
@@ -722,8 +730,12 @@ function handleNewOrder(order) {
       }
     }
     try {
-      GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody });
-    } catch (e) {}
+      GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody, from: SENDER_ALIAS, name: 'KEICHA' });
+    } catch (e) {
+      try {
+        GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody });
+      } catch (e2) {}
+    }
   } catch (err) {
     console.error('handleNewOrder error: ' + err);
   }
@@ -756,9 +768,14 @@ function handleNewDenwaOrder(order) {
       }
     }
     try {
-      GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody });
+      GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody, from: SENDER_ALIAS, name: 'KEICHA' });
     } catch (e) {
-      console.error('Admin email failed: ' + e);
+      console.warn('Admin email with alias failed, trying default: ' + e);
+      try {
+        GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody });
+      } catch (e2) {
+        console.error('Admin email failed: ' + e2);
+      }
     }
     
     return ContentService.createTextOutput(JSON.stringify({ success: true }))
@@ -813,9 +830,17 @@ function handleDenwaCloseCase(data) {
 
   // 管理員版信件
   if (data.adminHtmlBody) {
-    GmailApp.sendEmail(ADMIN_EMAIL, data.adminSubject || 'KEICHA 電話代撥結案', '', {
-      htmlBody: data.adminHtmlBody
-    });
+    try {
+      GmailApp.sendEmail(ADMIN_EMAIL, data.adminSubject || 'KEICHA 電話代撥結案', '', {
+        htmlBody: data.adminHtmlBody,
+        from: SENDER_ALIAS,
+        name: 'KEICHA'
+      });
+    } catch (e) {
+      GmailApp.sendEmail(ADMIN_EMAIL, data.adminSubject || 'KEICHA 電話代撥結案', '', {
+        htmlBody: data.adminHtmlBody
+      });
+    }
   }
 
   return ContentService.createTextOutput(JSON.stringify({ success: true, message: '結案信件已發送' }))
@@ -1295,10 +1320,16 @@ function handleECPayCallback(params) {
           }
         }
         try {
-          GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody });
-          logToSpreadsheet('ECPayCallback_Email', `管理員通知信寄送成功`, { ADMIN_EMAIL });
+          GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody, from: SENDER_ALIAS, name: 'KEICHA' });
+          logToSpreadsheet('ECPayCallback_Email', `管理員通知信寄送成功 (含別名)`, { ADMIN_EMAIL });
         } catch (e) {
-          logToSpreadsheet('ECPayCallback_Email_Error', `管理員通知信寄送失敗`, { error: e.toString() });
+          logToSpreadsheet('ECPayCallback_Email_Warn', `管理員信使用別名寄送失敗，改用預設身分寄送`, { error: e.toString() });
+          try {
+            GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody });
+            logToSpreadsheet('ECPayCallback_Email', `管理員通知信寄送成功 (無別名)`, { ADMIN_EMAIL });
+          } catch (e2) {
+            logToSpreadsheet('ECPayCallback_Email_Error', `管理員通知信寄送失敗`, { error: e2.toString() });
+          }
         }
       } catch (e) {
         logToSpreadsheet('ECPayCallback_Email_Error', `信件發送邏輯崩潰`, { error: e.toString() });
@@ -1597,7 +1628,10 @@ function handlePCHomePayNotify(params) {
         try { GmailApp.sendEmail(targetEmail, buyerSubject, '', { htmlBody: buyerBody, from: SENDER_ALIAS, name: 'KEICHA' }); } 
         catch (e) { GmailApp.sendEmail(targetEmail, buyerSubject, '', { htmlBody: buyerBody }); }
       }
-      try { GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody }); } catch (e) {}
+      try { GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody, from: SENDER_ALIAS, name: 'KEICHA' }); }
+      catch (e) {
+        try { GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody }); } catch (e2) {}
+      }
     } catch (e) { console.error('PCHome Pay notify email failed: ' + e); }
   }
 

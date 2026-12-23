@@ -386,10 +386,18 @@ function sendConfirmationEmails(rowData, params) {
     } catch(e) { console.error(e); }
   }
 
-  GmailApp.sendEmail(ADMIN_EMAIL, `[新預約] ${params.customerName} - ${orderId}`, '新訂單通知', {
-    htmlBody: generateEmailBody(true),
-    name: 'KEICHA 系統通知'
-  });
+  try {
+    GmailApp.sendEmail(ADMIN_EMAIL, `[新預約] ${params.customerName} - ${orderId}`, '新訂單通知', {
+      htmlBody: generateEmailBody(true),
+      from: SENDER_ALIAS,
+      name: 'KEICHA'
+    });
+  } catch (e) {
+    GmailApp.sendEmail(ADMIN_EMAIL, `[新預約] ${params.customerName} - ${orderId}`, '新訂單通知', {
+      htmlBody: generateEmailBody(true),
+      name: 'KEICHA'
+    });
+  }
 }
 
 // ==========================================

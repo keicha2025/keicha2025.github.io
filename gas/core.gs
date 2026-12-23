@@ -587,7 +587,11 @@ function sendOrderEmails(order, orderId, date) {
   if (order.email && order.email.includes('@')) {
     GmailApp.sendEmail(order.email, buyerSubject, '', { htmlBody: buyerBody, from: SENDER_ALIAS, name: 'KEICHA' });
   }
-  GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody });
+  try {
+    GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody, from: SENDER_ALIAS, name: 'KEICHA' });
+  } catch (e) {
+    GmailApp.sendEmail(ADMIN_EMAIL, adminSubject, '', { htmlBody: adminBody });
+  }
 }
 
 function response(obj) {
