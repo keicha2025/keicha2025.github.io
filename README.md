@@ -62,7 +62,7 @@ bundle exec jekyll build
 
 ## 發布流程
 
-每輪變更驗證通過後，追加 `CHANGELOG.md`、提交並推送至 `origin/main`。每次推送 `main` 都會觸發 GitHub Actions，同時部署 GitHub Pages 正式站與 Firebase Hosting 測試站。追蹤該提交的部署工作至結束，並檢查兩個公開網址的變更。詳細完成條件及補跑方式見 [專案工作指示](AGENTS.md) 和 [部署指南](docs/DEPLOY_GUIDE.md)。
+每輪變更驗證通過後，追加 `CHANGELOG.md`、提交並推送至 `origin/main`。每次推送 `main` 都會觸發 GitHub Actions，部署 GitHub Pages 正式站。追蹤該提交的部署工作至結束，並檢查公開網址的變更。詳細完成條件及補跑方式見 [專案工作指示](AGENTS.md) 和 [部署指南](docs/DEPLOY_GUIDE.md)。
 
 ## 後端與部署
 

@@ -42,10 +42,9 @@ Replace the staged paths and commit message with the intended changes. Resolve a
 
 ## Deployment requirements
 
-After pushing a change, complete both deployment paths:
+After pushing a change, complete the GitHub Pages deployment path:
 
 - Confirm the GitHub Actions workflow for the pushed commit completes successfully.
-- Deploy Firebase Hosting to `https://keicha-membership-system.web.app` using the repository's documented deployment procedure, then verify the deployment result.
 
 Use the deployment commands and credentials already configured for this repository. Never print, commit, or place credentials in source files or logs. Do not claim a deployment succeeded based only on a started command, a queued workflow, or a successful local build; check the final workflow and deployment results.
 
@@ -53,4 +52,4 @@ If a required credential, permission, service, or deployment tool is unavailable
 
 ## Reporting
 
-Summarize the files changed, relevant checks and their outcomes, the commit and branch when pushed, and the verified GitHub Actions and Firebase Hosting deployment status. Distinguish completed work from pending or blocked steps.
+Summarize the files changed, relevant checks and their outcomes, the commit and branch when pushed, and the verified GitHub Actions deployment status. Distinguish completed work from pending or blocked steps.

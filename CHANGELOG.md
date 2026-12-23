@@ -49,3 +49,9 @@
 - Remove unused `MATCHA`, `CORE`, and `DENWA` endpoints and their legacy helper methods from `js/api.js`.
 
 移除 `js/api.js` 中未使用的舊版 `MATCHA`、`CORE`、`DENWA` GAS 端點與對應方法。
+
+## 2026-12-23 — Remove Firebase Beta deployment from documentation
+
+- Update `AGENTS.md`, `.agents/rules/AGENTS.md`, `README.md`, and `docs/DEPLOY_GUIDE.md` to deploy only to GitHub Pages production and discontinue Firebase Beta Hosting deployment.
+
+更新專案工作指示與部署文件，正式停用 Firebase Beta 測試站部署，僅保留 GitHub Pages 正式站部署流程。
