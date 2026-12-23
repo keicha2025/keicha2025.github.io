@@ -43,3 +43,9 @@
 - Send admin notification emails using `from: SENDER_ALIAS` and `name: 'KEICHA'` (with fallback) across `gas/firebase_handler.gs`, `gas/core.gs`, and `gas/denwa.gs`.
 
 管理員通知信件已統一加上 `from: SENDER_ALIAS` 與 `name: 'KEICHA'` 寄件人設定（含失敗時退回預設寄件人），使寄給管理員的信件也以 KEICHA 品牌名義發送。
+
+## 2026-12-23 — Remove unused legacy GAS endpoints
+
+- Remove unused `MATCHA`, `CORE`, and `DENWA` endpoints and their legacy helper methods from `js/api.js`.
+
+移除 `js/api.js` 中未使用的舊版 `MATCHA`、`CORE`、`DENWA` GAS 端點與對應方法。
