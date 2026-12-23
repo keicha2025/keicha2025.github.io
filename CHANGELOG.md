@@ -31,3 +31,9 @@
 - Update project and deployment documentation to reference `keicha2025/keicha2025.github.io` for repository, workflow, and Pages deployment links.
 
 專案與部署文件已更新為指向 `keicha2025/keicha2025.github.io` 儲存庫，公開正式站網址為 `https://keicha2025.github.io/`。
+
+## 2026-12-22 — Denwa form note reminder
+
+- Add an info reminder under the note field in `denwa-form.html` advising customers to pre-fill meal selections when required by the restaurant.
+
+`denwa-form.html` 備註欄位下方新增提醒，建議顧客預先填寫部分店家於訂位時需確認的餐點內容。
