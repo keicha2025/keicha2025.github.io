@@ -50,6 +50,12 @@
 
 移除 `js/api.js` 中未使用的舊版 `MATCHA`、`CORE`、`DENWA` GAS 端點與對應方法。
 
+## 2026-12-23 — Remove unused GAS script files
+
+- Remove unused legacy GAS source files: `gas/core.gs`, `gas/denwa.gs`, and `gas/matcha.gs` (keeping `gas/firebase_handler.gs`).
+
+移除未使用的舊版 GAS 程式碼檔案：`gas/core.gs`、`gas/denwa.gs`、`gas/matcha.gs`，僅保留目前使用的 `gas/firebase_handler.gs`。
+
 ## 2026-12-23 — Remove Firebase Beta deployment from documentation
 
 - Update `AGENTS.md`, `.agents/rules/AGENTS.md`, `README.md`, and `docs/DEPLOY_GUIDE.md` to deploy only to GitHub Pages production and discontinue Firebase Beta Hosting deployment.
