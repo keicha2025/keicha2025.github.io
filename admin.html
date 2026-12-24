@@ -2780,6 +2780,60 @@ title: KEICHA 管理後台
 
         // ========== 電話代撥結案功能 ==========
     let closeCaseRows = [];
+    let currentCloseCaseOrderId = null;
+
+    function getCloseCaseDraftKey(orderId) {
+        return `keicha_denwa_close_draft_${orderId}`;
+    }
+
+    function saveCloseCaseDraft() {
+        if (!currentCloseCaseOrderId) return;
+        const subjectEl = document.getElementById('ccSubject');
+        if (!subjectEl) return;
+
+        const draft = {
+            subject: subjectEl.value,
+            intro: document.getElementById('ccIntro')?.value ?? '',
+            rows: closeCaseRows,
+            note: document.getElementById('ccNote')?.value ?? '',
+            needPayment: document.getElementById('ccNeedPayment')?.checked ?? false,
+            outro: document.getElementById('ccOutro')?.value ?? '',
+            btn1: {
+                show: document.getElementById('ccBtn1Show')?.checked ?? true,
+                text: document.getElementById('ccBtn1Text')?.value ?? '',
+                link: document.getElementById('ccBtn1Link')?.value ?? ''
+            },
+            btn2: {
+                show: document.getElementById('ccBtn2Show')?.checked ?? false,
+                text: document.getElementById('ccBtn2Text')?.value ?? '',
+                link: document.getElementById('ccBtn2Link')?.value ?? ''
+            }
+        };
+
+        try {
+            localStorage.setItem(getCloseCaseDraftKey(currentCloseCaseOrderId), JSON.stringify(draft));
+        } catch (e) {
+            console.warn('[結案] 無法儲存草稿至 localStorage:', e);
+        }
+    }
+
+    function loadCloseCaseDraft(orderId) {
+        try {
+            const raw = localStorage.getItem(getCloseCaseDraftKey(orderId));
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function clearCloseCaseDraft(orderId) {
+        if (!orderId) return;
+        try {
+            localStorage.removeItem(getCloseCaseDraftKey(orderId));
+        } catch (e) {
+            console.warn('[結案] 無法清除草稿:', e);
+        }
+    }
 
     function closeDenwaCase(order) {
         const formatDT = (val, isTime = false) => {
@@ -2813,10 +2867,15 @@ title: KEICHA 管理後台
         ];
 
         const orderId = order.id;
+        currentCloseCaseOrderId = orderId;
+        const draft = loadCloseCaseDraft(orderId);
+        if (draft && Array.isArray(draft.rows)) {
+            closeCaseRows = draft.rows;
+        }
         const orderDisplayId = (order.order_id && order.order_id !== 'N/A') ? order.order_id : order.id;
 
         const bodyHtml = `
-            <div style="display: flex; flex-direction: column; gap: 16px; font-size: 0.9rem;">
+            <div id="ccDraftForm" oninput="saveCloseCaseDraft()" onchange="saveCloseCaseDraft()" style="display: flex; flex-direction: column; gap: 16px; font-size: 0.9rem;">
                 <!-- 郵件主旨 -->
                 <div class="form-group">
                     <label class="form-label">郵件主旨</label>
@@ -2899,8 +2958,27 @@ title: KEICHA 管理後台
 
         openModal(`結案通知：${orderDisplayId}`, bodyHtml, footerHtml);
 
-        // Modal 開啟後渲染表格
-        setTimeout(() => renderCloseCaseTable(), 50);
+        // Modal 開啟後渲染表格並還原草稿
+        setTimeout(() => {
+            if (draft) {
+                if (typeof draft.subject === 'string') document.getElementById('ccSubject').value = draft.subject;
+                if (typeof draft.intro === 'string') document.getElementById('ccIntro').value = draft.intro;
+                if (typeof draft.note === 'string') document.getElementById('ccNote').value = draft.note;
+                if (typeof draft.needPayment === 'boolean') document.getElementById('ccNeedPayment').checked = draft.needPayment;
+                if (typeof draft.outro === 'string') document.getElementById('ccOutro').value = draft.outro;
+                if (draft.btn1) {
+                    if (typeof draft.btn1.show === 'boolean') document.getElementById('ccBtn1Show').checked = draft.btn1.show;
+                    if (typeof draft.btn1.text === 'string') document.getElementById('ccBtn1Text').value = draft.btn1.text;
+                    if (typeof draft.btn1.link === 'string') document.getElementById('ccBtn1Link').value = draft.btn1.link;
+                }
+                if (draft.btn2) {
+                    if (typeof draft.btn2.show === 'boolean') document.getElementById('ccBtn2Show').checked = draft.btn2.show;
+                    if (typeof draft.btn2.text === 'string') document.getElementById('ccBtn2Text').value = draft.btn2.text;
+                    if (typeof draft.btn2.link === 'string') document.getElementById('ccBtn2Link').value = draft.btn2.link;
+                }
+            }
+            renderCloseCaseTable();
+        }, 50);
     }
 
     function renderCloseCaseTable() {
@@ -2926,15 +3004,20 @@ title: KEICHA 管理後台
     function addCloseCaseRow() {
         closeCaseRows.push({ label: '', value: '' });
         renderCloseCaseTable();
+        saveCloseCaseDraft();
     }
 
     function removeCloseCaseRow(idx) {
         closeCaseRows.splice(idx, 1);
         renderCloseCaseTable();
+        saveCloseCaseDraft();
     }
 
     function updateCloseCaseRow(idx, field, value) {
-        if (closeCaseRows[idx]) closeCaseRows[idx][field] = value;
+        if (closeCaseRows[idx]) {
+            closeCaseRows[idx][field] = value;
+            saveCloseCaseDraft();
+        }
     }
 
     // 需補款 toggle 邏輯
@@ -3064,6 +3147,7 @@ title: KEICHA 管理後台
                     updated_at: firebase.firestore.FieldValue.serverTimestamp()
                 });
 
+                clearCloseCaseDraft(orderId);
                 KUI.alert('信件已發送，裝態已更新為「已完成」\n\n收件人: ' + email);
                 closeModal();
                 loadDenwaOrders();

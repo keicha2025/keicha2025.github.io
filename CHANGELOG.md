@@ -67,3 +67,9 @@
 - Fix `KEICHA_logotype.png` image URL in `gas/core.gs`, `gas/denwa.gs`, and `admin.html` from `/keicha/images/KEICHA_logotype.png` to `/images/KEICHA_logotype.png`.
 
 修正 `gas/core.gs`、`gas/denwa.gs` 與 `admin.html` 信件模板底部 `KEICHA_logotype.png` 圖片路徑，移除多餘的 `/keicha` 前綴以正確顯示品牌標誌。
+
+## 2026-12-24 — Auto-save denwa close-case email draft in browser storage
+
+- Add `localStorage` draft persistence (`keicha_denwa_close_draft_<orderId>`) for the phone dialing completion email modal in `admin.html`, saving edits on input/change and restoring them on reopen until the email is sent.
+
+於 `admin.html` 電話代撥結案通知信件彈窗新增瀏覽器 `localStorage` 即時草稿儲存功能（`keicha_denwa_close_draft_<orderId>`），編輯時自動儲存、重新開啟時自動還原，並於成功發送後清除。
