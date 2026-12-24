@@ -126,7 +126,7 @@ keywords: KEICHA, 電話代撥, 電話代打, 日文電話, 餐廳預約, 日本
         </header>
 
         <div class="flex flex-col md:flex-row gap-8">
-            <aside class="md:w-1/4 lg:w-1/5 md:sticky md:top-28 self-start">
+            <aside class="hidden md:block md:w-1/4 lg:w-1/5 md:sticky md:top-28 self-start">
                 <nav id="toc-nav" class="bg-white rounded-[var(--r-md)] shadow-sm p-4">
                     <h3 class="font-semibold text-lg mb-3 text-slate-700">頁面導覽</h3>
                     <ul class="space-y-2">
@@ -138,9 +138,6 @@ keywords: KEICHA, 電話代撥, 電話代打, 日文電話, 餐廳預約, 日本
                         </li>
                         <li><a href="#section-terms"
                                 class="nav-link block w-full text-left px-4 py-2 rounded-[var(--r-sm)] text-slate-600 hover:bg-slate-100 transition-colors duration-200">服務條款與介紹</a>
-                        </li>
-                        <li><a href="#section-privacy"
-                                class="nav-link block w-full text-left px-4 py-2 rounded-[var(--r-sm)] text-slate-600 hover:bg-slate-100 transition-colors duration-200">隱私權條款</a>
                         </li>
                         <li><a href="#section-contact"
                                 class="nav-link block w-full text-left px-4 py-2 rounded-[var(--r-sm)] text-slate-600 hover:bg-slate-100 transition-colors duration-200">聯絡方式</a>
@@ -240,10 +237,10 @@ keywords: KEICHA, 電話代撥, 電話代打, 日文電話, 餐廳預約, 日本
                                         <li><strong>服務包含：</strong>訂單完成後、提供簡要的中文翻譯說明。</li>
                                     </ul>
                                 </div>
-                                <div class="bg-red-50 border-l-4 border-red-400 p-4 rounded-r-lg mt-4">
-                                    <h4 class="text-lg font-semibold text-red-800 mb-2">無法受理之服務</h4>
-                                    <p class="text-red-700">請於下單前確認，若下單後發現屬於此類，將依退款規則處理：</p>
-                                    <ul class="list-disc list-inside space-y-1 pl-4 text-red-700 mt-2">
+                                <div class="bg-[#f0f6ec] border-l-4 border-brandGreen p-4 rounded-r-lg mt-4">
+                                    <h4 class="text-lg font-semibold text-brandGreen mb-2">無法受理之服務</h4>
+                                    <p class="text-slate-700">請於下單前確認，若下單後發現屬於此類，將依退款規則處理：</p>
+                                    <ul class="list-disc list-inside space-y-1 pl-4 text-slate-700 mt-2">
                                         <li>撥打非商家之私人電話。</li>
                                         <li>依法規或商家規定，需本人親自辦理之業務。</li>
                                         <li>無法接收國際來電之商家。</li>
@@ -370,12 +367,12 @@ keywords: KEICHA, 電話代撥, 電話代打, 日文電話, 餐廳預約, 日本
                                                 <li><strong>補件說明：</strong>應致電對象要求，需於短時間內再次致電補述相關資訊以完成該次委託。</li>
                                             </ul>
                                         </div>
-                                        <div class="bg-red-50/50 p-4 rounded-[var(--r-sm)] border border-red-100">
-                                            <div class="font-bold text-red-700 mb-2 flex items-center text-sm">
-                                                <span class="material-symbols-rounded text-red-500 mr-1 text-lg">warning</span>排除條款
+                                        <div class="bg-white/60 p-4 rounded-[var(--r-sm)]">
+                                            <div class="font-bold text-brandGreen mb-2 flex items-center text-sm">
+                                                <span class="material-symbols-rounded text-brandGreen mr-1 text-lg">warning</span>排除條款
                                             </div>
                                             <p class="text-xs text-slate-500 mb-2">凡涉及委託性質變更或時效性已完結之撥打，均視為新案件，按一般收費標準：</p>
-                                            <ul class="text-[11px] list-disc list-inside space-y-1 pl-2 text-red-600/80">
+                                            <ul class="text-[11px] list-disc list-inside space-y-1 pl-2 text-slate-600">
                                                 <li><strong>狀態變更：</strong>原預約成功後，後續因個人因素欲致電取消或更改日期。</li>
                                                 <li><strong>時程間隔：</strong>距前次撥打已超過 24 小時未收到客戶回覆之案件。</li>
                                             </ul>
@@ -396,9 +393,9 @@ keywords: KEICHA, 電話代撥, 電話代打, 日文電話, 餐廳預約, 日本
                             <h3 class="text-xl font-bold text-slate-800 mb-4">變更訂位與取消相關</h3>
                             <div class="space-y-4 text-slate-700">
                                 <p>訂單成立後，若客戶需要變更原先提供的預約資訊或需本店再次聯繫店家，均視為一筆 <strong>新服務訂單</strong>，需另行支付全額服務費用。</p>
-                                <div class="bg-amber-50 border-l-4 border-amber-400 p-4 rounded-r-lg">
-                                    <h4 class="font-semibold text-amber-800">商家取消費用</h4>
-                                    <p class="text-amber-700">若因取消預訂而產生商家取消費，該費用將由
+                                <div class="bg-slate-100 p-4 rounded-[var(--r-sm)]">
+                                    <h4 class="font-semibold text-lg mb-2">商家取消費用</h4>
+                                    <p>若因取消預訂而產生商家取消費，該費用將由
                                         <strong>客戶全額負擔</strong>。若商家向本店請求支付，本店保留向客戶求償該筆實付金額之權利。
                                     </p>
                                 </div>
@@ -407,18 +404,18 @@ keywords: KEICHA, 電話代撥, 電話代打, 日文電話, 餐廳預約, 日本
                         <div class="service-subsection mt-8 pt-6 border-t border-slate-200">
                             <h3 class="text-xl font-bold text-slate-800 mb-4">退款規則</h3>
                             <div class="space-y-3">
-                                <details class="disclosure">
-                                    <summary class="flex justify-between items-center w-full p-4 bg-slate-100 rounded-[var(--r-sm)] text-left font-semibold text-lg">不予退款之情況</summary>
-                                    <div class="p-4 bg-white border rounded-b-lg">
+                                <div>
+                                    <h4 class="w-full p-4 bg-slate-100 rounded-t-[var(--r-sm)] text-left font-semibold text-lg text-slate-800">不予退款之情況</h4>
+                                    <div class="p-4 bg-white border border-t-0 rounded-b-lg">
                                         <p>除「部分退款」所列情況外，凡電話成功接通商家，無論最終結果如何，所有已付費用（含預付款及服務尾款）<strong>概不退還</strong>。
                                         </p>
                                         <p class="mt-2 text-sm text-slate-500">
                                             服務費用為支付本店「代撥/代訂行為」所耗費之時間與人力成本，並不保證「預訂必然成功」。</p>
                                     </div>
-                                </details>
-                                <details class="disclosure">
-                                    <summary class="flex justify-between items-center w-full p-4 bg-slate-100 rounded-[var(--r-sm)] text-left font-semibold text-lg">部分退款之情況</summary>
-                                    <div class="p-4 bg-white border rounded-b-lg">
+                                </div>
+                                <div>
+                                    <h4 class="w-full p-4 bg-slate-100 rounded-t-[var(--r-sm)] text-left font-semibold text-lg text-slate-800">部分退款之情況</h4>
+                                    <div class="p-4 bg-white border border-t-0 rounded-b-lg">
                                         <p>僅限發生以下情況時，本店將收取「<strong>服務尾款之一半</strong>」，預付款 50 元恕不退還：</p>
                                         <ul class="list-disc list-inside space-y-1 pl-4 mt-2">
                                             <li>於商家公告之營業時間内，本店連續撥打三次，商家均無人接聽。</li>
@@ -426,7 +423,7 @@ keywords: KEICHA, 電話代撥, 電話代打, 日文電話, 餐廳預約, 日本
                                             <li>商家無法接收或不接受國際電話。</li>
                                         </ul>
                                     </div>
-                                </details>
+                                </div>
                             </div>
                         </div>
                         <div class="service-subsection mt-8 pt-6 border-t border-slate-200">
@@ -443,14 +440,6 @@ keywords: KEICHA, 電話代撥, 電話代打, 日文電話, 餐廳預約, 日本
                             </div>
                         </div>
                     </section>
-
-                    <details id="section-privacy"
-                        class="disclosure scroll-mt-28 bg-white rounded-[var(--r-lg)] shadow-sm overflow-hidden mt-12 mb-12">
-                        <summary class="flex justify-between items-center p-6 text-2xl font-bold text-brandGreen hover:bg-gray-50">
-                            隱私權條款
-                        </summary>
-                        {% include privacy-content.html class="px-6 pb-6 pt-4 border-t border-gray-100 space-y-3" heading="h3" %}
-                    </details>
                 </div>
             </div>
         </div>

@@ -73,3 +73,13 @@
 - Add `localStorage` draft persistence (`keicha_denwa_close_draft_<orderId>`) for the phone dialing completion email modal in `admin.html`, saving edits on input/change and restoring them on reopen until the email is sent.
 
 於 `admin.html` 電話代撥結案通知信件彈窗新增瀏覽器 `localStorage` 即時草稿儲存功能（`keicha_denwa_close_draft_<orderId>`），編輯時自動儲存、重新開啟時自動還原，並於成功發送後清除。
+
+
+## 2026-12-24 — Update denwa.html layout, colors, and sections
+
+- Remove the redundant privacy policy section and its TOC link from `denwa.html`.
+- Replace red and amber/yellow styling with light green (`bg-[#f0f6ec]` / `text-brandGreen`) for "無法受理之服務", card-neutral styling (`bg-white/60` / `text-brandGreen`) for "排除條款", and slate styling (`bg-slate-100`) for "商家取消費用".
+- Expand the "退款規則" subsections directly instead of using `<details>` disclosures.
+- Hide the "頁面導覽" sidebar on mobile viewports (`hidden md:block`).
+
+更新 `denwa.html` 版面與配色：移除重複的隱私權條款區塊與導覽連結、將「無法受理之服務」改為淡綠色、將「排除條款」與「商家取消費用」對齊頁面既有配色、「退款規則」改為直接展開，並於行動版隱藏「頁面導覽」。
