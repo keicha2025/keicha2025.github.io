@@ -2567,12 +2567,14 @@ title: KEICHA 管理後台
 
                 const dateDisplay = formatDT(order.service_date);
                 const timeDisplay = formatDT(order.service_time, true);
+                const merchantName = order.merchant_name || '未填寫';
+                const merchantDisplay = merchantName.length > 30 ? `${merchantName.slice(0, 30)}...` : merchantName;
 
                 html += `
                     <tr class="selectable-row" data-id="${order.id}" data-type="denwa">
                         <td><span style="font-size: 0.75rem; color: #9ca3af;">${(order.order_id && order.order_id !== 'N/A') ? order.order_id : order.id}</span></td>
                         <td><div style="max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${order.line_name || order.line || order.line_id || '-'}</div></td>
-                        <td>${order.merchant_name || '未填寫'}</td>
+                        <td title="${merchantName.replace(/"/g, '&quot;')}">${merchantDisplay}</td>
                         <td style="white-space: nowrap;">
                             <div style="font-size: 0.85rem; white-space: nowrap;">${dateDisplay}</div>
                             <div style="font-size: 0.75rem; color: #6b7280; white-space: nowrap;">${timeDisplay}</div>

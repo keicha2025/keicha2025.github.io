@@ -99,3 +99,10 @@
 - Remove the `#section-payment` ("服務費用支付") section and its TOC navigation link.
 
 更新 `denwa.html` 按鈕文字（「填表」改為「填寫表單」、「私訊」改為「私訊詢問」），並移除「服務費用支付」區塊與對應導覽連結。
+
+
+## 2026-12-24 — Truncate merchant name in admin denwa tab
+
+- Truncate the merchant (`商家`) column in `admin.html` phone proxy (`電話代撥`) tab to 30 characters followed by `...`, with the full name preserved in the cell `title` attribute.
+
+調整 `admin.html` 管理後台「電話代撥」頁籤的「商家」欄位，超過 30 個字元時截斷並顯示 `...`，滑鼠懸停時透過 `title` 顯示完整名稱。
