@@ -91,3 +91,11 @@
 - Add "不同致電對象" to the "排除條款" list, clarifying that billing is per single call recipient.
 
 移除 `denwa.html`「退款規則」內層卡片容器，改為與「免責聲明」一致的純文字排版；並於「排除條款」新增「不同致電對象」說明，明確以單一致電對象為一個計費單位。
+
+
+## 2026-12-24 — Update denwa.html CTA labels and remove payment section
+
+- Rename CTA button labels in `denwa.html` from "填表" to "填寫表單" and from "私訊" to "私訊詢問".
+- Remove the `#section-payment` ("服務費用支付") section and its TOC navigation link.
+
+更新 `denwa.html` 按鈕文字（「填表」改為「填寫表單」、「私訊」改為「私訊詢問」），並移除「服務費用支付」區塊與對應導覽連結。
