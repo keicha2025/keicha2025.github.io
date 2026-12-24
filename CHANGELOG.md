@@ -83,3 +83,11 @@
 - Hide the "頁面導覽" sidebar on mobile viewports (`hidden md:block`).
 
 更新 `denwa.html` 版面與配色：移除重複的隱私權條款區塊與導覽連結、將「無法受理之服務」改為淡綠色、將「排除條款」與「商家取消費用」對齊頁面既有配色、「退款規則」改為直接展開，並於行動版隱藏「頁面導覽」。
+
+
+## 2026-12-24 — Denwa refund rules layout and exclusion clause
+
+- Remove card/container wrappers inside the "退款規則" section in `denwa.html` to match the plain layout of "免責聲明".
+- Add "不同致電對象" to the "排除條款" list, clarifying that billing is per single call recipient.
+
+移除 `denwa.html`「退款規則」內層卡片容器，改為與「免責聲明」一致的純文字排版；並於「排除條款」新增「不同致電對象」說明，明確以單一致電對象為一個計費單位。
