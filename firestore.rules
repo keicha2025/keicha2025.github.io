@@ -65,7 +65,8 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null && (
         request.auth.token.email == 'wj209ing@gmail.com' ||
-        request.auth.token.email == 'wj370ing@gmail.com'
+        request.auth.token.email == 'wj370ing@gmail.com' ||
+        request.auth.token.email == 'keicha.nihoncha@gmail.com'
       );
     }
   }

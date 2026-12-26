@@ -143,3 +143,11 @@
 - Remove an outdated Firestore rules comment.
 
 文件與程式碼對照後更新訂單狀態、資料庫欄位與 README 目錄說明。
+
+
+## 2026-12-26 — Complete the schema documentation and add an administrator
+
+- Document the payment link, card order, proxy payment, order counter, shipping method, and system config collections, and mark the legacy fast checkout config.
+- Add `keicha.nihoncha@gmail.com` to the admin allowlist in `admin.html` and in the Firestore rules.
+
+補齊資料庫說明文件，並將 `keicha.nihoncha@gmail.com` 加入後台與資料庫的管理員名單。

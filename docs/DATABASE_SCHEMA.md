@@ -108,12 +108,83 @@
 - `t2`, `f2` (Number): 滿額級距 2 與對應運費
 - `t3`, `f3` (Number): 滿額級距 3 (通常為免運門檻)
 
-### `fast_checkout_config` - 快速結帳配置
+### `fast_checkout_config` - 舊版快速結帳配置
+已被 `fast_checkout_links` 取代，僅在後台首次載入賣場清單時用來搬移資料，前台 `fast.html` 找不到賣場時才會退回讀取。
 - **ID**: `default` (單一文檔)
 - `status` (String): `開啟` | `關閉`
 - `amount` (Number): 快速結帳的預設總金額
 - `items_text` (String): 顯示在結帳頁的商品內容說明
 - `enable_711`, `enable_fami`, `enable_home`: 各物流開關
+
+### `fast_checkout_links` - 快速結帳賣場
+每筆文件是一個快速結帳賣場，前台 `fast.html` 依網址後綴讀取；後綴 `main` 為預設賣場。結帳送出的訂單寫入 `orders`。
+- **ID**: 隨機生成
+- `suffix` (String): 網址後綴，不可重複
+- `title` (String): 賣場名稱
+- `status` (String): `available` (運作中) | `discontinued` (已停用)。舊資料可能為 `開啟`、`ON`。
+- `amount` (Number): 結帳總金額
+- `items_text` (String): 顯示在結帳頁的商品內容說明
+- `enabled_methods` (Array<String>): 啟用的物流管道名稱 (對應 `shipping_methods` 的 `name`)
+- `fees_map` (Object): 各物流管道的運費，鍵為管道名稱
+- `is_free_shipping` (Boolean): 是否免運
+- `use_uniform_fee` (Boolean): 是否所有管道統一運費
+- `uniform_fee` (Number): 統一運費
+- `created_at`, `updated_at` (Timestamp)
+
+### `card_orders_links` - 專屬刷卡連結
+每筆文件是一個專屬付款連結，前台 `card-order.html` 依網址後綴讀取。
+- **ID**: 隨機生成
+- `suffix` (String): 網址後綴，不可重複
+- `title` (String): 連結標題
+- `items_text` (String): 商品內容說明
+- `amount` (Number): 總金額
+- `payment_provider` (String): `ECPay` | `PCHomePay`
+- `payment_methods` (Array<String>): `信用卡`、`ATM`
+- `shipping_methods` (Array<String>): `7-11`、`全家`、`宅配`
+- `is_free_shipping` (Boolean): 是否免運
+- `use_uniform_fee` (Boolean): 是否所有管道統一運費
+- `uniform_fee`, `fee_711`, `fee_fami`, `fee_home` (Number): 統一運費與各管道運費
+- `stages` (Array): 分階段付款 `[{ label, amount, is_paid }]`，未啟用時為空陣列
+- `image_enabled` (Boolean), `image_data` (String): 連結圖片與其網址
+- `status` (String): `available` (啟用中) | `discontinued` (已隱藏)。舊資料可能為 `開啟`、`關閉`。
+- `created_at`, `updated_at` (Timestamp)
+
+### `card_orders` - 刷卡訂單
+買家透過專屬連結或快速結帳付款時，由 GAS 建立。**ID** 即訂單編號。
+- `order_id`, `tracking_code` (String): 訂單編號 (格式 `CYYMMDDXX`)
+- `link_id` (String): 來源連結 ID
+- `name`, `phone`, `email`, `line_name`, `note`: 買家資料與備註
+- `amount` (Number): 本次支付金額
+- `base_amount` (Number): 商品金額
+- `shipping_fee` (Number): 運費
+- `total_budget` (Number): 整張訂單總金額
+- `logistics` (String): 物流管道
+- `address` (String): 收件地址
+- `stage_index` (Number): 分階段付款的階段
+- `payment_method` (String): `ATM` 或信用卡
+- `payment_provider` (String): `PCHomePay`；ECPay 訂單無此欄位
+- `payment_status` (String): `pending` | `confirmed` | `completed` | `cancelled`，舊值合併對應
+- `merchant_name` (String): 商品名稱
+- `source_token` (String): 前台寫入來源驗證
+- `request_id` (String): 防止重複送出的識別碼
+- `created_at` (Timestamp)
+
+### `proxy_pay_orders` - 日本代付訂單
+本儲存庫只讀取與產生補款連結，訂單由其他系統建立。`order_id`、`phone`、`status` (`pending` 等)、`service_type` 為查詢與顯示使用的欄位；補款時另以 `payment_status` 判斷是否已付款。
+
+### `order_counters` - 訂單編號計數器
+- **ID**: 日期代碼。前台為「前綴字元 + `YYMMDD`」(如 `M251226`)，GAS 為 `YYMMDD`
+- `count` (Number): 當日已編到第幾號，交易遞增後組成訂單編號
+
+### `shipping_methods` - 物流管道
+- **ID**: 隨機生成
+- `name` (String): 管道名稱 (如 `7-11 店到店`、`全家 店到店`、`宅配到府`)，`shipping_rules` 的 `method` 與 `fast_checkout_links` 的 `enabled_methods` 以此對應
+- `query_url` (String): 門市或貨單查詢連結，可為空
+- `created_at`, `updated_at` (Timestamp)
+
+### `config` - 系統設定
+- **ID**: 設定名稱
+- `proxy_pay`: 日本代付的付款設定，GAS 讀取 `payment_provider` (預設 `PCHomePay`) 與 `enabled_methods` (預設 `['ATM']`)
 
 ### `members` - 會員資料 (收件資訊填寫優化)
 用於「電話號碼自動帶入」功能的資料來源。
