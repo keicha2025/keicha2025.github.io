@@ -11,3 +11,4 @@
 - 每輪變更驗證通過後，先在 `CHANGELOG.md` 末尾追加發布紀錄，只提交本輪相關檔案，並推送至主要儲存庫的 `main`（`origin/main`）。使用者明確要求僅本機、唯讀或暫停發布時，依該次指示。
 - 正式發布僅限 [GitHub Pages](https://keicha2025.github.io/) 與 [Firebase Hosting](https://keicha-membership-system.web.app/) 的 `live` 頻道。推送 `main` 會啟動 `Keicha Automated Deployment`，以同一份建置產物發布兩站。其他分支不觸發部署，停用 Firebase Beta 與預覽頻道。
 - 追蹤對應提交的建置和部署工作至結束，核對兩個公開網址及各自的部署紀錄。Firebase Hosting 如因 GitHub Actions 憑證無法部署，使用 [部署指南](docs/DEPLOY_GUIDE.md) 從同一份建置產物補發到 `live`。
+- 頁首與頁面主標題（H1）統一使用共用元件：頁首 `_includes/header.html`，標題 `_includes/page-title.html`（樣式以 `denwa.html` 為準）。不替個別頁面另寫頁首或 H1 樣式。

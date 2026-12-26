@@ -1,0 +1,6 @@
+<header class="{{ include.class | default: 'text-center mb-8 md:mb-12' }}">
+    <h1 class="text-3xl md:text-4xl brand-title-font text-brandGreen">{{ include.title }}</h1>
+    {% if include.description %}
+    <p class="mt-2 text-slate-600">{{ include.description }}</p>
+    {% endif %}
+</header>

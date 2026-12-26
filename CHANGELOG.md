@@ -177,3 +177,12 @@
 - Keep the test flag when entering a store code on the fast checkout entry page.
 
 後台「測試」頁籤恢復可用：移除兩個失效的測試信選項並顯示實際寄送結果，自動帶入測試資料改為等頁面載入後填入物流與必填欄位。
+
+
+## 2026-12-26 — Unify the site header and page titles
+
+- Put the header fallback styles in `css/global.css` inside a cascade layer so pages that load the stylesheet twice no longer shrink the header's side padding and shift the logo and menu.
+- Pin the header icon sizes so page-level `.material-symbols-rounded` rules do not resize the menu and share icons.
+- Add the shared `_includes/page-title.html` and use it for the phone booking form, order tracking, privacy, contact, payment, and result pages so every page title matches the phone-call service page (brand font, brand green, centered, same subtitle style).
+
+頁首在所有頁面位置一致：修正部分頁面頁首左右留白被壓縮、選單圖示大小不一的問題。各頁標題統一成電話代撥服務頁的樣式。
