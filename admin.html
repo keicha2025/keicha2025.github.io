@@ -3259,7 +3259,7 @@ title: KEICHA 管理後台
         const brandStatus = MatchaStatus.configuredStatus(currentBrand);
         const notice = document.getElementById('productsBrandNotice');
         notice.hidden = brandStatus === 'available';
-        notice.textContent = brandStatus === 'discontinued' ? '此品牌已下架，前台不顯示旗下商品。' : '此品牌暫停接單，旗下商品目前無法訂購。';
+        notice.textContent = brandStatus === 'discontinued' ? '此品牌已隱藏，前台不顯示旗下商品。' : '此品牌缺貨中，旗下商品目前無法訂購。';
 
         document.getElementById('productsLayerBrands').style.display = 'none';
         document.getElementById('productsLayerItems').style.display = 'block';
@@ -4213,7 +4213,7 @@ title: KEICHA 管理後台
                 <input type="text" id="brandName" class="admin-input" value="${brand.name}">
             </div>
             <div class="form-group">
-                <label class="form-label" for="brandStatus">接單狀態</label>
+                <label class="form-label" for="brandStatus">品牌狀態</label>
                 <select id="brandStatus" class="admin-select">
                     ${matchaStatusOptions(MatchaStatus.brandLabels, MatchaStatus.configuredStatus(brand))}
                 </select>

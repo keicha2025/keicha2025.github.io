@@ -97,8 +97,8 @@ This section defines the standardized terminology and visual styles for all stat
 | **All Orders (訂單狀態)** | `已完成` | Green |
 | **Matcha Products（抹茶商品）** | `缺貨中`, `已下架` | Grey |
 | **Matcha Products（抹茶商品）** | `可訂購` | Green |
-| **Matcha Brands（抹茶品牌）** | `暫停接單`, `已下架` | Grey |
-| **Matcha Brands（抹茶品牌）** | `開放接單` | Green |
+| **Matcha Brands（抹茶品牌）** | `缺貨中`, `隱藏` | Grey |
+| **Matcha Brands（抹茶品牌）** | `可訂購` | Green |
 
 ### 6.2 CSS Implementation Guide
 

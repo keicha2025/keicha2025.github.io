@@ -6,9 +6,9 @@ const MatchaStatus = (() => {
         discontinued: '已下架'
     };
     const brandLabels = {
-        available: '開放接單',
-        'out-of-stock': '暫停接單',
-        discontinued: '已下架'
+        available: '可訂購',
+        'out-of-stock': '缺貨中',
+        discontinued: '隱藏'
     };
 
     const hiddenStatuses = ['inactive', 'hidden', 'discontinued', 'off', '已停用', '隱藏', '已隱藏', '下架', '已下架', '關閉'];
@@ -44,7 +44,7 @@ const MatchaStatus = (() => {
         if (!product || configuredStatus(brand || {}) === 'discontinued' || productStatus(product) === 'discontinued') {
             return productLabels.discontinued;
         }
-        if (!brand || configuredStatus(brand) !== 'available') return '品牌暫停接單';
+        if (!brand || configuredStatus(brand) !== 'available') return `品牌${brandLabels['out-of-stock']}`;
         if (productStatus(product) === 'out-of-stock') return productLabels['out-of-stock'];
         if (quantity > stockQuantity(product.stock)) return '庫存不足';
         const limit = Number(product.max_limit);

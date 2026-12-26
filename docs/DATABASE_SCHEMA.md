@@ -10,9 +10,9 @@
 用於管理前端顯示的品牌類別。
 - **ID**: 品牌名稱 (例如 `一保堂`) 或隨機生成
 - `name` (String): 品牌顯示名稱
-- `status` (String): `available`（開放接單）、`out-of-stock`（暫停接單）、`discontinued`（已下架）。讀取時相容舊值 `active` 和 `inactive`。
+- `status` (String): `available`（可訂購）、`out-of-stock`（缺貨中）、`discontinued`（隱藏）。讀取時相容舊值 `active` 和 `inactive`。
 - `display_order` (Number): 排序權重 (越小越靠前)
-- `hidden` (Boolean): 相容舊資料。為 `true` 時視為已下架。新版寫入同時依販售或接單狀態更新此欄。
+- `hidden` (Boolean): 相容舊資料。為 `true` 時視為隱藏。寫入時與品牌狀態同步。
 - `created_at` (Timestamp): 建立時間
 
 ### `matcha_products` - 商品管理
@@ -33,7 +33,7 @@
 - `category` (String): 分類名稱 (如 `日本代購`)
 - `created_at` (Timestamp)
 
-品牌暫停接單時，前台保留品牌區塊並顯示暫停接單。品牌已下架時，前台隱藏整個品牌。這兩種情況都保留旗下商品各自的販售狀態。
+品牌缺貨時，前台保留品牌區塊並顯示「缺貨中」。品牌隱藏時，前台不顯示該品牌。這兩種情況都保留旗下商品各自的販售狀態。
 
 ### `orders` - 訂單管理
 存儲來自抹茶商店 (含 DIY 自填單) 的訂單。

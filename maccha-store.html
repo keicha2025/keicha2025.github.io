@@ -1629,7 +1629,7 @@ hide_footer: true
         if (!grid) return;
         
         if (brandStatus === 'out-of-stock') {
-            grid.innerHTML = `<p class="text-gray-400 text-center col-span-full py-8">品牌暫停接單</p>`;
+            grid.innerHTML = `<p class="text-gray-400 text-center col-span-full py-8">${MatchaStatus.brandLabels[brandStatus]}</p>`;
             return;
         }
 
