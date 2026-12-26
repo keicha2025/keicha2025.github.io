@@ -16,19 +16,7 @@ const STATUS_CONFIG = {
         'quoted': { label: '待處理', class: 'pending' },
         'failed': { label: '已取消', class: 'pending' }
     },
-    // 商品管理 (matcha_products)
-    products: {
-        'available': { label: '啟用中', class: 'available' }, // 綠色
-        'out-of-stock': { label: '缺貨中', class: 'out-of-stock' },
-        'discontinued': { label: '已停用', class: 'cancelled' }
-    },
-    // 品牌管理 (matcha_brands)
-    brands: {
-        'available': { label: '啟用中', class: 'available' }, // 綠色
-        'active': { label: '啟用中', class: 'available' }, // 綠色
-        'out-of-stock': { label: '缺貨中', class: 'out-of-stock' },
-        'discontinued': { label: '已停用', class: 'cancelled' }
-    },
+    // 抹茶前後台的狀態名稱由 matcha-status.js 統一提供。
     // 方案管理 (denwa_plans)
     plans: {
         'available': { label: '啟用中', class: 'available' }, // 綠色
@@ -37,6 +25,16 @@ const STATUS_CONFIG = {
         'discontinued': { label: '已停用', class: 'cancelled' }
     }
 };
+
+if (typeof MatchaStatus !== 'undefined') {
+    const matchaBadges = labels => Object.fromEntries(
+        Object.entries(labels).map(([status, label]) => [
+            status, { label, class: status === 'discontinued' ? 'cancelled' : status }
+        ])
+    );
+    STATUS_CONFIG.products = matchaBadges(MatchaStatus.productLabels);
+    STATUS_CONFIG.brands = matchaBadges(MatchaStatus.brandLabels);
+}
 
 // 統一樣式別名
 STATUS_CONFIG.denwa = STATUS_CONFIG.orders;

@@ -95,10 +95,10 @@ This section defines the standardized terminology and visual styles for all stat
 | :--- | :--- | :--- |
 | **All Orders (訂單狀態)** | `待處理`, `已確認`, `已取消` | Grey |
 | **All Orders (訂單狀態)** | `已完成` | Green |
-| **Admin Products (管理介面商品狀態)** | `已隱藏`, `缺貨中` | Grey |
-| **Admin Products (管理介面商品狀態)** | `啟用中` | Green |
-| **User Products (使用者介面商品狀態)** | `缺貨中` | Grey |
-| **User Products (使用者介面商品狀態)** | `可訂購` | Green |
+| **Matcha Products（抹茶商品）** | `缺貨中`, `已下架` | Grey |
+| **Matcha Products（抹茶商品）** | `可訂購` | Green |
+| **Matcha Brands（抹茶品牌）** | `暫停接單`, `已下架` | Grey |
+| **Matcha Brands（抹茶品牌）** | `開放接單` | Green |
 
 ### 6.2 CSS Implementation Guide
 

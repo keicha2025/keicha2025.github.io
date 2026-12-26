@@ -1329,12 +1329,13 @@ title: KEICHA 管理後台
                         <button class="btn btn-secondary" onclick="toggleBatchEdit(false)">
                             <span class="btn-text">取消</span>
                         </button>
-                        <button class="btn btn-primary" onclick="saveBatchProducts()">
+                        <button class="btn btn-primary" onclick="saveBatchProducts(this)">
                             <span class="material-symbols-rounded" style="font-size: 18px;">save</span>
                             <span class="btn-text">儲存</span>
                         </button>
                     </div>
                 </div>
+                <p id="productsBrandNotice" hidden></p>
                 <div id="productsContent" class="data-table-wrapper">
                     <div class="loader"></div>
                 </div>
@@ -1779,6 +1780,7 @@ title: KEICHA 管理後台
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="/js/api.js"></script>
+<script src="/js/matcha-status.js"></script>
 <script src="/js/status-config.js"></script>
 
 <script>
@@ -3186,7 +3188,6 @@ title: KEICHA 管理後台
         try {
             // Firestore 不支援像 SQL 的 count join，我們先拿品牌
             const brandSnapshot = await db.collection('matcha_brands')
-                .where('hidden', '==', false)
                 .get();
 
             if (brandSnapshot.empty) {
@@ -3209,10 +3210,10 @@ title: KEICHA 管理後台
                     .get();
                 const productCount = productCountSnapshot.size;
 
-                const badgeHtml = getStatusBadge('brands', brand.status);
+                const badgeHtml = getStatusBadge('brands', MatchaStatus.configuredStatus(brand));
 
                 html += `
-                    <div class="brand-card" onclick="selectBrand('${brand.id}', '${brand.name}')" style="
+                    <div class="brand-card" onclick="selectBrand(${JSON.stringify(brand.id).replace(/"/g, '&quot;')})" style="
                         background: white;
                         border: 2px solid #e5e7eb;
                         border-radius: 12px;
@@ -3227,8 +3228,10 @@ title: KEICHA 管理後台
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <span style="font-size: 0.9rem; color: #6ea44c; font-weight: 600;">
-                                <span class="material-symbols-rounded" style="font-size: 16px; vertical-align: middle;">inventory_2</span>
-                                ${productCount} 件商品
+                                <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.8rem;"
+                                        onclick="event.stopPropagation(); selectBrand(${JSON.stringify(brand.id).replace(/"/g, '&quot;')})">
+                                    ${productCount} 件商品
+                                </button>
                             </span>
                             <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.8rem;"
                                     onclick="event.stopPropagation(); editBrand(${JSON.stringify(brand).replace(/"/g, '&quot;')})">
@@ -3247,12 +3250,20 @@ title: KEICHA 管理後台
     }
 
     // 選擇品牌，顯示其商品
-    async function selectBrand(brandId, brandName) {
-        currentBrand = { id: brandId, name: brandName };
+    async function selectBrand(brandId) {
+        currentBrand = allBrands.find(brand => brand.id === brandId);
+        if (!currentBrand) return;
+        isBatchEditing = false;
+        document.getElementById('productActionsNormal').style.display = 'flex';
+        document.getElementById('productActionsBatch').style.display = 'none';
+        const brandStatus = MatchaStatus.configuredStatus(currentBrand);
+        const notice = document.getElementById('productsBrandNotice');
+        notice.hidden = brandStatus === 'available';
+        notice.textContent = brandStatus === 'discontinued' ? '此品牌已下架，前台不顯示旗下商品。' : '此品牌暫停接單，旗下商品目前無法訂購。';
 
         document.getElementById('productsLayerBrands').style.display = 'none';
         document.getElementById('productsLayerItems').style.display = 'block';
-        document.getElementById('productsTitle').textContent = brandName;
+        document.getElementById('productsTitle').textContent = currentBrand.name;
 
         await loadProductsByBrand(brandId);
     }
@@ -3267,6 +3278,7 @@ title: KEICHA 管理後台
                 .where('brand_id', '==', brandId)
                 .get();
 
+            if (currentBrand?.id !== brandId) return;
             if (snapshot.empty) {
                 container.innerHTML = '<div class="empty-state"><span class="material-symbols-rounded">inventory_2</span><p>此品牌尚無商品</p></div>';
                 currentBrandProducts = [];
@@ -3284,26 +3296,39 @@ title: KEICHA 管理後台
         }
     }
 
-    // 渲染商品列表 (切換一般列表與批量編輯表格)
-    // 排序功能
-    function sortProductsByPrice() {
-        priceSortDirection = priceSortDirection === 'asc' ? 'desc' : 'asc';
-        currentBrandProducts.sort((a, b) => {
-            const priceA = parseInt(a.price) || 0;
-            const priceB = parseInt(b.price) || 0;
-            return priceSortDirection === 'asc' ? priceA - priceB : priceB - priceA;
-        });
-        renderProducts();
+    function matchaStatusOptions(labels, selected) {
+        return Object.entries(labels).map(([value, label]) =>
+            `<option value="${value}" ${value === selected ? 'selected' : ''}>${label}</option>`
+        ).join('');
     }
 
-    // 移動商品位置
-    function moveProduct(index, direction) {
-        if (direction === 'up' && index > 0) {
-            [currentBrandProducts[index], currentBrandProducts[index - 1]] = [currentBrandProducts[index - 1], currentBrandProducts[index]];
-        } else if (direction === 'down' && index < currentBrandProducts.length - 1) {
-            [currentBrandProducts[index], currentBrandProducts[index + 1]] = [currentBrandProducts[index + 1], currentBrandProducts[index]];
-        }
-        renderProducts();
+    // 直接排序表格列，保留尚未儲存的輸入及勾選。
+    function sortProductsByPrice() {
+        const body = document.querySelector('#batchTable tbody');
+        priceSortDirection = priceSortDirection === 'asc' ? 'desc' : 'asc';
+        const direction = priceSortDirection === 'asc' ? 1 : -1;
+        const price = row => Number(row.querySelector('[data-field="price"]').value);
+        [...body.rows].sort((a, b) => direction * (price(a) - price(b))).forEach(row => body.append(row));
+        document.getElementById('batchSortPrice').textContent = `售價 ${direction === 1 ? '↑' : '↓'}`;
+    }
+
+    function moveProduct(button, direction) {
+        const row = button.closest('tr');
+        const neighbor = direction === 'up' ? row.previousElementSibling : row.nextElementSibling;
+        if (!neighbor) return;
+        if (direction === 'up') neighbor.before(row);
+        else neighbor.after(row);
+        button.focus();
+    }
+
+    function applySelectedProductStatus() {
+        const status = document.getElementById('selectedProductStatus').value;
+        const selected = document.querySelectorAll('#batchTable tbody .product-select:checked');
+        if (!selected.length) { KUI.alert('請先勾選要變更的商品。'); return; }
+        selected.forEach(checkbox => {
+            checkbox.closest('tr').querySelector('[data-field="status"]').value = status;
+        });
+        document.getElementById('batchStatusMessage').textContent = `已設定 ${selected.length} 項商品，儲存後生效。`;
     }
 
     // 渲染商品列表 (切換一般列表與批量編輯表格)
@@ -3312,21 +3337,31 @@ title: KEICHA 管理後台
 
         if (isBatchEditing) {
             let html = `
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px;">
+                    <label for="selectedProductStatus">所選商品的販售狀態</label>
+                    <select id="selectedProductStatus" class="admin-select" style="width: auto;">
+                        ${matchaStatusOptions(MatchaStatus.productLabels, 'discontinued')}
+                    </select>
+                    <button type="button" class="btn btn-secondary" onclick="applySelectedProductStatus()">套用至所選商品</button>
+                    <span id="batchStatusMessage" role="status"></span>
+                </div>
                 <div class="data-table">
                 <table class="batch-edit-table" id="batchTable">
                     <thead>
                         <tr>
+                            <th scope="col">選取</th>
                             <th style="width: 200px;">名稱</th>
                             <th style="width: 120px;">規格</th>
-                            <th style="width: 90px; cursor: pointer; color: #6ea44c;" onclick="sortProductsByPrice()">
-                                售價 ${priceSortDirection === 'asc' ? '↑' : '↓'}
+                            <th style="width: 90px;">
+                                <button type="button" id="batchSortPrice" class="btn btn-secondary" onclick="sortProductsByPrice()">
+                                    售價 ${priceSortDirection === 'asc' ? '↑' : '↓'}
+                                </button>
                             </th>
                             <th style="width: 90px;">售價 (多)</th>
                             <th style="width: 70px;">庫存</th>
                             <th style="width: 70px;">限購</th>
-                            <th style="width: 100px;">狀態</th>
+                            <th style="width: 115px;">販售狀態</th>
                             <th style="width: 120px;">標籤</th>
-                            <th style="width: 50px;">隱藏</th>
                             <th style="width: 80px; text-align: center;">排序</th>
                         </tr>
                     </thead>
@@ -3336,26 +3371,24 @@ title: KEICHA 管理後台
             currentBrandProducts.forEach((item, index) => {
                 html += `
                     <tr data-id="${item.id}">
+                        <td><input type="checkbox" class="product-select" aria-label="選取第 ${index + 1} 項商品"></td>
                         <td><input type="text" class="batch-input" data-field="name" value="${item.name || ''}"></td>
                         <td><input type="text" class="batch-input" data-field="spec" value="${item.spec || ''}"></td>
                         <td><input type="number" class="batch-input" data-field="price" value="${item.price || 0}"></td>
                         <td><input type="number" class="batch-input" data-field="price_multi" value="${item.price_multi || ''}"></td>
-                        <td><input type="number" class="batch-input" data-field="stock" value="${item.stock || 0}"></td>
+                        <td><input type="number" class="batch-input" aria-label="第 ${index + 1} 項商品庫存" data-field="stock" min="0" max="9007199254740991" step="1" required value="${MatchaStatus.stockQuantity(item.stock) ?? ''}"></td>
                         <td><input type="number" class="batch-input" data-field="max_limit" value="${item.max_limit || ''}"></td>
                         <td>
-                            <select class="batch-input" data-field="status">
-                                <option value="available" ${item.status === 'available' ? 'selected' : ''}>啟用中</option>
-                                <option value="out-of-stock" ${item.status === 'out-of-stock' ? 'selected' : ''}>缺貨中</option>
-                                <option value="discontinued" ${item.status === 'discontinued' ? 'selected' : ''}>已隱藏</option>
+                            <select class="batch-input" data-field="status" aria-label="第 ${index + 1} 項商品販售狀態">
+                                ${matchaStatusOptions(MatchaStatus.productLabels, MatchaStatus.configuredStatus(item))}
                             </select>
                         </td>
                         <td><input type="text" class="batch-input" data-field="tag" value="${item.tag || ''}"></td>
-                        <td style="text-align: center;"><input type="checkbox" class="batch-input" data-field="hidden" ${item.hidden ? 'checked' : ''}></td>
                         <td style="text-align: center; display: flex; justify-content: center; gap: 4px; border: none; padding: 6px 0;">
-                            <button class="btn btn-secondary" style="padding: 2px; min-width: 28px;" onclick="moveProduct(${index}, 'up')" ${index === 0 ? 'disabled' : ''}>
+                            <button class="btn btn-secondary" style="padding: 2px; min-width: 28px;" aria-label="上移商品" onclick="moveProduct(this, 'up')">
                                 <span class="material-symbols-rounded" style="font-size: 18px;">expand_less</span>
                             </button>
-                            <button class="btn btn-secondary" style="padding: 2px; min-width: 28px;" onclick="moveProduct(${index}, 'down')" ${index === currentBrandProducts.length - 1 ? 'disabled' : ''}>
+                            <button class="btn btn-secondary" style="padding: 2px; min-width: 28px;" aria-label="下移商品" onclick="moveProduct(this, 'down')">
                                 <span class="material-symbols-rounded" style="font-size: 18px;">expand_more</span>
                             </button>
                         </td>
@@ -3375,8 +3408,7 @@ title: KEICHA 管理後台
                             <th>規格</th>
                             <th>售價</th>
                             <th>庫存</th>
-                            <th>狀態</th>
-                            <th>隱藏</th>
+                            <th>販售狀態</th>
                             <th>操作</th>
                         </tr>
                     </thead>
@@ -3384,18 +3416,19 @@ title: KEICHA 管理後台
             `;
 
             currentBrandProducts.forEach(item => {
-                const badgeHtml = getStatusBadge('products', item.status);
-
-                const hiddenIcon = item.hidden ? 'visibility_off' : 'visibility';
-                const opacityStyle = item.hidden ? 'opacity: 0.5; background: #f9fafb;' : '';
+                const status = MatchaStatus.productStatus(item);
+                const badgeHtml = getStatusBadge('products', status);
+                const stock = MatchaStatus.stockQuantity(item.stock);
+                const stockReason = MatchaStatus.configuredStatus(item) === 'available' && status === 'out-of-stock'
+                    ? `<small>${stock === 0 ? '庫存為 0' : '庫存待確認'}</small>` : '';
+                const opacityStyle = status === 'discontinued' ? 'background: #f9fafb;' : '';
                 html += `
                     <tr style="${opacityStyle}">
                         <td><strong>${item.name}</strong></td>
                         <td>${item.spec || '-'}</td>
                         <td>NT$ ${item.price}</td>
-                        <td>${item.stock}</td>
-                        <td>${badgeHtml}</td>
-                        <td><span class="material-symbols-rounded" style="color: ${item.hidden ? '#64748b' : '#6b7280'}; font-size: 18px;">${hiddenIcon}</span></td>
+                        <td>${stock ?? '—'}</td>
+                        <td>${badgeHtml} ${stockReason}</td>
                         <td>
                             <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;" onclick='editProduct(${JSON.stringify(item).replace(/'/g, "&apos;")})'>
                                 <span class="material-symbols-rounded" style="font-size: 18px; vertical-align: middle;">edit</span>
@@ -3420,56 +3453,140 @@ title: KEICHA 管理後台
     }
 
     // 儲存批量編輯結果
-    async function saveBatchProducts() {
-        const rows = document.querySelectorAll('#batchTable tbody tr');
-        const batch = db.batch();
-        let changedCount = 0;
+    async function saveBatchProducts(button) {
+        if (button.disabled) return;
+        const rows = [...document.querySelectorAll('#batchTable tbody tr')];
+        const originals = new Map(currentBrandProducts.map(item => [item.id, item]));
+        const reordered = rows.some((row, index) => row.dataset.id !== currentBrandProducts[index].id);
+        const changes = [];
 
-        try {
-            rows.forEach((row, index) => {
-                const id = row.getAttribute('data-id');
-                const inputs = row.querySelectorAll('.batch-input');
-                const updates = {
-                    display_order: index, // 按當前介面呈現的順序記憶
-                    updated_at: firebase.firestore.FieldValue.serverTimestamp()
-                };
-
-                inputs.forEach(input => {
-                    const field = input.getAttribute('data-field');
-                    if (!field) return;
-
-                    let value;
-                    if (input.type === 'checkbox') {
-                        value = input.checked;
-                    } else if (input.type === 'number') {
-                        value = input.value === '' ? null : parseInt(input.value);
-                    } else {
-                        value = input.value;
+        for (const [index, row] of rows.entries()) {
+            const original = originals.get(row.dataset.id);
+            const updates = {};
+            for (const input of row.querySelectorAll('.batch-input')) {
+                const field = input.dataset.field;
+                if (field === 'status') {
+                    if (input.value !== MatchaStatus.configuredStatus(original)) {
+                        Object.assign(updates, MatchaStatus.firestoreFields(input.value));
                     }
-                    updates[field] = value;
+                } else if (field === 'stock') {
+                    const stock = MatchaStatus.stockQuantity(input.value);
+                    if (input.validity.badInput || (stock === null && input.value !== '')) { input.reportValidity(); return; }
+                    if (stock !== MatchaStatus.stockQuantity(original.stock)) {
+                        if (stock === null) { input.reportValidity(); return; }
+                        updates.stock = stock;
+                    }
+                } else {
+                    const fallback = field === 'price' ? 0 : null;
+                    const value = input.type === 'number' ? (input.value === '' ? fallback : Number(input.value)) : input.value;
+                    const previous = input.type === 'number' ? (Number(original[field]) || fallback) : (original[field] || '');
+                    if (value !== previous) updates[field] = input.type === 'number' && value !== null ? Math.trunc(value) : value;
+                }
+            }
+            if (reordered && original.display_order !== index) updates.display_order = index;
+            if (Object.keys(updates).length) changes.push({ id: original.id, updates });
+        }
+
+        if (!changes.length) { toggleBatchEdit(false); return; }
+        button.disabled = true;
+        const brandId = currentBrand.id;
+        try {
+            if (!(await KUI.confirm(`儲存 ${changes.length} 項商品的變更？`))) return;
+            const batch = db.batch();
+            for (const { id, updates } of changes) {
+                batch.update(db.collection('matcha_products').doc(id), {
+                    ...updates,
+                    updated_at: firebase.firestore.FieldValue.serverTimestamp()
                 });
-
-                const docRef = db.collection('matcha_products').doc(id);
-                batch.set(docRef, updates, { merge: true }); // Use set with merge to update existing fields and add new ones
-                changedCount++;
-            });
-
-            if (changedCount > 0) {
-                await batch.commit();
-                KUI.alert(`成功更新 ${changedCount} 項商品`);
             }
-
+            await batch.commit();
+            KUI.alert(`成功更新 ${changes.length} 項商品`);
             toggleBatchEdit(false);
-            if (currentBrand) {
-                loadProductsByBrand(currentBrand.id);
-            }
+            if (currentBrand?.id === brandId) await loadProductsByBrand(brandId);
         } catch (error) {
             console.error('Batch update error:', error);
             KUI.alert('儲存失敗：' + error.message);
+        } finally {
+            button.disabled = false;
         }
     }
 
     // ========== Excel 匯出匯入功能 ==========
+    const productStatusHeader = '販售狀態';
+    const legacyProductStatusHeader = '狀態 (available/out-of-stock/discontinued)';
+    const legacyProductHiddenHeader = '是否隱藏 (TRUE/FALSE)';
+
+    function setExcelProductStatusOptions(cell) {
+        cell.dataValidation = {
+            type: 'list',
+            formulae: [`"${Object.values(MatchaStatus.productLabels).join(',')}"`],
+            showErrorMessage: true,
+            errorStyle: 'stop',
+            errorTitle: '販售狀態無效',
+            error: '請選擇可訂購、缺貨中或已下架。'
+        };
+    }
+
+    function prepareProductImport(rows, globalImport) {
+        const errors = [];
+        const notices = [];
+        const entries = rows.map((row, index) => {
+            const rowNumber = (row.__rowNum__ ?? index + 1) + 1;
+            const newValue = String(row[productStatusHeader] ?? '').trim();
+            const oldValue = String(row[legacyProductStatusHeader] ?? '').trim();
+            const legacyHidden = String(row[legacyProductHiddenHeader] ?? '').trim().toUpperCase();
+            const newStatus = MatchaStatus.parseStatus(newValue);
+            const oldStatus = MatchaStatus.parseStatus(oldValue);
+            const status = legacyHidden === 'TRUE' ? 'discontinued' : (newStatus || oldStatus || 'discontinued');
+            const brandId = String(row['品牌ID (勿動)'] || row['品牌名稱 (參考)'] || '').trim();
+            const stockValue = row['庫存'];
+            const stock = String(stockValue ?? '').trim() === '' ? 0 : MatchaStatus.stockQuantity(stockValue);
+            const rowErrors = [];
+            if ((newValue && !newStatus) || (oldValue && !oldStatus)) rowErrors.push('無法辨識販售狀態');
+            if (legacyHidden && !['TRUE', 'FALSE'].includes(legacyHidden)) rowErrors.push('舊版隱藏欄須為 TRUE 或 FALSE');
+            if (stock === null) rowErrors.push('庫存須為非負整數');
+            if (!String(row['商品名稱'] ?? '').trim()) rowErrors.push('缺少商品名稱');
+            if (globalImport && !brandId) rowErrors.push('缺少品牌');
+            if (rowErrors.length) errors.push(`第 ${rowNumber} 列：${rowErrors.join('、')}`);
+            if (newStatus && oldStatus && newStatus !== oldStatus) {
+                notices.push(`第 ${rowNumber} 列：新舊狀態不同，將套用「${MatchaStatus.productLabels[status]}」。`);
+            }
+            if (legacyHidden === 'TRUE' && (newStatus || oldStatus) && (newStatus || oldStatus) !== 'discontinued') {
+                notices.push(`第 ${rowNumber} 列：舊版隱藏欄為 TRUE，將套用「已下架」。`);
+            }
+            if (legacyHidden === 'FALSE' && status === 'discontinued' && (newStatus || oldStatus)) {
+                notices.push(`第 ${rowNumber} 列：狀態為「已下架」，匯入後前台將隱藏此商品。`);
+            }
+            if (!newValue && !oldValue && legacyHidden !== 'TRUE') {
+                notices.push(`第 ${rowNumber} 列：販售狀態空白，將套用「已下架」。`);
+            }
+            return { row, status, stock, brandId };
+        });
+        const preview = [
+            errors.length ? '<p>請修正下列 Excel 資料後重新匯入。</p>' : '',
+            ...errors.map(error => `<p>${error}</p>`),
+            ...notices.map(notice => `<p>${notice}</p>`)
+        ].join('');
+        return { entries, preview, hasErrors: errors.length > 0 };
+    }
+
+    function productDataFromExcel(entry, brandId, fallbackOrder) {
+        const { row, stock, status } = entry;
+        const order = Number.parseInt(row['排序數字'], 10);
+        return {
+            brand_id: brandId,
+            name: String(row['商品名稱']).trim(),
+            spec: row['規格'] || '',
+            price: parseInt(row['售價']) || 0,
+            price_multi: row['售價 (多入組)'] ? parseInt(row['售價 (多入組)']) : null,
+            stock,
+            max_limit: row['限購數量'] ? parseInt(row['限購數量']) : null,
+            ...MatchaStatus.firestoreFields(status),
+            tag: row['標籤'] || '',
+            display_order: Number.isNaN(order) ? fallbackOrder : order,
+            updated_at: firebase.firestore.FieldValue.serverTimestamp()
+        };
+    }
 
     // 匯出當前品牌的 Excel (使用 ExcelJS 支援鎖定)
     async function exportProductsToExcel() {
@@ -3490,27 +3607,26 @@ title: KEICHA 管理後台
                 { header: '售價 (多入組)', key: 'price_multi', width: 15 },
                 { header: '庫存', key: 'stock', width: 10 },
                 { header: '限購數量', key: 'max_limit', width: 15 },
-                { header: '狀態 (available/out-of-stock/discontinued)', key: 'status', width: 40 },
+                { header: productStatusHeader, key: 'status', width: 16 },
                 { header: '標籤', key: 'tag', width: 20 },
-                { header: '是否隱藏 (TRUE/FALSE)', key: 'hidden', width: 20 },
                 { header: '排序數字', key: 'display_order', width: 10 }
             ];
 
             // 填充資料
             currentBrandProducts.forEach(item => {
-                sheet.addRow({
+                const row = sheet.addRow({
                     id: item.id,
                     name: item.name,
                     spec: item.spec || '',
                     price: item.price || 0,
                     price_multi: item.price_multi || '',
-                    stock: item.stock || 0,
+                    stock: MatchaStatus.stockQuantity(item.stock) ?? '',
                     max_limit: item.max_limit || '',
-                    status: item.status || 'available',
+                    status: MatchaStatus.productLabels[MatchaStatus.configuredStatus(item)],
                     tag: item.tag || '',
-                    hidden: item.hidden ? 'TRUE' : 'FALSE',
                     display_order: item.display_order || 0
                 });
+                setExcelProductStatusOptions(row.getCell('status'));
             });
 
             // --- 設定保護與鎖定邏輯 ---
@@ -3589,6 +3705,7 @@ title: KEICHA 管理後台
 
     // 處理匯入資料與模式選擇
     function processImportData(data) {
+        const { entries, preview, hasErrors } = prepareProductImport(data, false);
         const count = data.length;
         const bodyHtml = `
             <div style="margin-bottom: 20px;">
@@ -3613,15 +3730,18 @@ title: KEICHA 管理後台
             </div>
         `;
 
-        openModal('匯入 Excel 商品', bodyHtml, `
+        openModal('匯入 Excel 商品', bodyHtml + preview, `
             <button class="btn btn-secondary" onclick="closeModal()">取消</button>
-            <button class="btn btn-primary" onclick='executeImport(${JSON.stringify(data).replace(/'/g, "&apos;")})'>確定匯入</button>
+            <button class="btn btn-primary" id="confirmProductImport" ${hasErrors ? 'disabled' : ''}>確定匯入</button>
         `);
+        document.getElementById('confirmProductImport').onclick = () => executeImport(entries);
     }
 
     // 執行匯入
     async function executeImport(data) {
         const mode = document.querySelector('input[name="importMode"]:checked').value;
+        const brandId = currentBrand.id;
+        const firstOrder = currentBrandProducts.length;
         const batch = db.batch();
         let added = 0;
         let updated = 0;
@@ -3629,25 +3749,11 @@ title: KEICHA 管理後台
         try {
             openModal('匯入中...', '<div class="loader"></div><p style="text-align: center; color: #6b7280;">正在同步至資料庫，請稍候...</p>', '');
 
-            data.forEach((row, index) => {
-                const productId = row['商品ID (勿動)'];
-                const productData = {
-                    brand_id: currentBrand.id,
-                    name: row['商品名稱'],
-                    spec: row['規格'] || '',
-                    price: parseInt(row['售價']) || 0,
-                    price_multi: row['售價 (多入組)'] ? parseInt(row['售價 (多入組)']) : null,
-                    stock: parseInt(row['庫存']) || 0,
-                    max_limit: row['限購數量'] ? parseInt(row['限購數量']) : null,
-                    status: row['狀態 (available/out-of-stock/discontinued)'] || 'available',
-                    tag: row['標籤'] || '',
-                    hidden: String(row['是否隱藏 (TRUE/FALSE)']).toUpperCase() === 'TRUE',
-                    display_order: parseInt(row['排序數字']) || (currentBrandProducts.length + index),
-                    updated_at: firebase.firestore.FieldValue.serverTimestamp()
-                };
+            data.forEach((entry, index) => {
+                const productId = String(entry.row['商品ID (勿動)'] ?? '').trim();
+                const productData = productDataFromExcel(entry, brandId, firstOrder + index);
 
-                // ID 處理邏輯
-                if (mode === 'overwrite' && productId && productId.trim() !== '') {
+                if (mode === 'overwrite' && productId) {
                     // 更新模式
                     const docRef = db.collection('matcha_products').doc(productId);
                     batch.set(docRef, productData, { merge: true });
@@ -3664,7 +3770,7 @@ title: KEICHA 管理後台
             await batch.commit();
             KUI.alert(`匯入完成！新增: ${added}, 更新: ${updated}`);
             closeModal();
-            loadProductsByBrand(currentBrand.id);
+            if (currentBrand?.id === brandId) loadProductsByBrand(brandId);
         } catch (error) {
             console.error('Import error:', error);
             KUI.alert('匯入失敗：' + error.message);
@@ -3713,15 +3819,14 @@ title: KEICHA 管理後台
                 { header: '售價 (多入組)', key: 'price_multi', width: 15 },
                 { header: '庫存', key: 'stock', width: 10 },
                 { header: '限購數量', key: 'max_limit', width: 15 },
-                { header: '狀態 (available/out-of-stock/discontinued)', key: 'status', width: 40 },
+                { header: productStatusHeader, key: 'status', width: 16 },
                 { header: '標籤', key: 'tag', width: 20 },
-                { header: '是否隱藏 (TRUE/FALSE)', key: 'hidden', width: 20 },
                 { header: '排序數字', key: 'display_order', width: 10 }
             ];
 
             // 填充資料
             products.forEach(item => {
-                sheet.addRow({
+                const row = sheet.addRow({
                     brand_id: item.brand_id,
                     brand_name: brandMap[item.brand_id] || '未定',
                     id: item.id,
@@ -3729,13 +3834,13 @@ title: KEICHA 管理後台
                     spec: item.spec || '',
                     price: item.price || 0,
                     price_multi: item.price_multi || '',
-                    stock: item.stock || 0,
+                    stock: MatchaStatus.stockQuantity(item.stock) ?? '',
                     max_limit: item.max_limit || '',
-                    status: item.status || 'available',
+                    status: MatchaStatus.productLabels[MatchaStatus.configuredStatus(item)],
                     tag: item.tag || '',
-                    hidden: item.hidden ? 'TRUE' : 'FALSE',
                     display_order: item.display_order || 0
                 });
+                setExcelProductStatusOptions(row.getCell('status'));
             });
 
             // --- 保護邏輯 ---
@@ -3807,6 +3912,7 @@ title: KEICHA 管理後台
 
     // 處理全域匯入資料與模式選擇
     function processGlobalImportData(data) {
+        const { entries, preview, hasErrors } = prepareProductImport(data, true);
         const count = data.length;
         const bodyHtml = `
             <div style="margin-bottom: 20px;">
@@ -3834,16 +3940,17 @@ title: KEICHA 管理後台
             </div>
         `;
 
-        openModal('全域匯入商品', bodyHtml, `
+        openModal('全域匯入商品', bodyHtml + preview, `
             <button class="btn btn-secondary" onclick="closeModal()">取消</button>
-            <button class="btn btn-primary" onclick='executeGlobalImport(${JSON.stringify(data).replace(/'/g, "&apos;")})'>開始全域匯入</button>
+            <button class="btn btn-primary" id="confirmProductImport" ${hasErrors ? 'disabled' : ''}>開始全域匯入</button>
         `);
+        document.getElementById('confirmProductImport').onclick = () => executeGlobalImport(entries);
     }
 
     // 執行全域匯入
     async function executeGlobalImport(data) {
         const mode = document.querySelector('input[name="globalImportMode"]:checked').value;
-        const batchSize = 500;
+        const batchSize = 250;
         let processed = 0;
         let added = 0;
         let updated = 0;
@@ -3866,12 +3973,8 @@ title: KEICHA 管理後台
                 const batch = db.batch();
 
                 for (let j = 0; j < chunk.length; j++) {
-                    const row = chunk[j];
-                    // 優先使用 ID，若無 ID 則使用名稱作為 ID (這是資料庫的核心設計)
-                    let brandId = row['品牌ID (勿動)'] || row['品牌名稱 (參考)'];
-                    if (!brandId) continue;
-
-                    brandId = String(brandId).trim();
+                    const entry = chunk[j];
+                    const { brandId, row } = entry;
 
                     // 如果是新的品牌，自動在資料庫建立品牌文件
                     if (!existingBrands.has(brandId)) {
@@ -3887,24 +3990,11 @@ title: KEICHA 管理後台
                         brandsCreated++;
                     }
 
-                    const productId = row['商品ID (勿動)'];
-                    const productData = {
-                        brand_id: brandId,
-                        name: row['商品名稱'],
-                        spec: row['規格'] || '',
-                        price: parseInt(row['售價']) || 0,
-                        price_multi: row['售價 (多入組)'] ? parseInt(row['售價 (多入組)']) : null,
-                        stock: parseInt(row['庫存']) || 0,
-                        max_limit: row['限購數量'] ? parseInt(row['限購數量']) : null,
-                        status: row['狀態 (available/out-of-stock/discontinued)'] || 'available',
-                        tag: row['標籤'] || '',
-                        hidden: String(row['是否隱藏 (TRUE/FALSE)']).toUpperCase() === 'TRUE',
-                        display_order: parseInt(row['排序數字']) || (i + j),
-                        updated_at: firebase.firestore.FieldValue.serverTimestamp()
-                    };
+                    const productId = String(row['商品ID (勿動)'] ?? '').trim();
+                    const productData = productDataFromExcel(entry, brandId, i + j);
 
-                    if (mode === 'overwrite' && productId && String(productId).trim() !== '') {
-                        const docRef = db.collection('matcha_products').doc(String(productId).trim());
+                    if (mode === 'overwrite' && productId) {
+                        const docRef = db.collection('matcha_products').doc(productId);
                         batch.set(docRef, productData, { merge: true });
                         updated++;
                     } else {
@@ -3953,7 +4043,7 @@ title: KEICHA 管理後台
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                 <div class="form-group">
                     <label class="form-label">庫存</label>
-                    <input type="number" id="productStock" class="admin-input" value="${product.stock}">
+                    <input type="number" id="productStock" class="admin-input" min="0" max="9007199254740991" step="1" required value="${MatchaStatus.stockQuantity(product.stock) ?? ''}">
                 </div>
                 <div class="form-group">
                     <label class="form-label">限購數量</label>
@@ -3961,12 +4051,11 @@ title: KEICHA 管理後台
                 </div>
             </div>
             <div class="form-group">
-                <label class="form-label">狀態</label>
-                <select id="productStatus" class="admin-select">
-                    <option value="available" ${product.status === 'available' || product.status === 'in-stock' ? 'selected' : ''}>啟用中</option>
-                    <option value="out-of-stock" ${product.status === 'out-of-stock' ? 'selected' : ''}>缺貨中</option>
-                    <option value="discontinued" ${product.status === 'discontinued' ? 'selected' : ''}>已隱藏</option>
+                <label class="form-label" for="productStatus">販售狀態</label>
+                <select id="productStatus" class="admin-select" aria-describedby="productStatusHelp">
+                    ${matchaStatusOptions(MatchaStatus.productLabels, MatchaStatus.configuredStatus(product))}
                 </select>
+                <small id="productStatusHelp">可訂購商品的庫存為 0 時，前台會顯示缺貨中。手動設定缺貨中的商品需手動恢復。</small>
             </div>
             <div class="form-group">
                 <label class="form-label">商品備註</label>
@@ -3980,17 +4069,6 @@ title: KEICHA 管理後台
                 <label class="form-label">商品圖片連結 (Image URL)</label>
                 <input type="text" id="productImageUrl" class="admin-input" value="${product.image_url || ''}" placeholder="https://...">
             </div>
-            <div class="form-group">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <label class="form-label" style="margin-bottom: 0;">隱藏商品</label>
-                    <div class="toggle-wrapper">
-                        <input type="checkbox" id="productHidden" class="toggle-checkbox" ${product.hidden ? 'checked' : ''}>
-                        <label for="productHidden" class="toggle-label">
-                            <div class="toggle-circle"></div>
-                        </label>
-                    </div>
-                </div>
-            </div>
         `;
         const footerHtml = `
             <button class="btn btn-secondary" onclick="deleteProduct('${product.id}')" style="color: #64748b;">
@@ -4002,19 +4080,21 @@ title: KEICHA 管理後台
     }
 
     async function saveProduct(productId) {
+        const stockInput = document.getElementById('productStock');
+        const stock = MatchaStatus.stockQuantity(stockInput.value);
+        if (stock === null) { stockInput.reportValidity(); return; }
         try {
             const updateData = {
                 name: document.getElementById('productName').value,
                 spec: document.getElementById('productSpec').value,
                 price: parseInt(document.getElementById('productPrice').value),
                 price_multi: parseInt(document.getElementById('productPriceMulti').value) || null,
-                stock: parseInt(document.getElementById('productStock').value),
+                stock,
                 max_limit: parseInt(document.getElementById('productMaxLimit').value) || null,
-                status: document.getElementById('productStatus').value,
+                ...MatchaStatus.firestoreFields(document.getElementById('productStatus').value),
                 note: document.getElementById('productNote').value,
                 tag: document.getElementById('productTag').value,
                 image_url: document.getElementById('productImageUrl').value,
-                hidden: document.getElementById('productHidden').checked,
                 updated_at: firebase.firestore.FieldValue.serverTimestamp()
             };
 
@@ -4065,7 +4145,7 @@ title: KEICHA 管理後台
                 </div>
                 <div class="form-group">
                     <label class="form-label">庫存</label>
-                    <input type="number" id="newProductStock" class="admin-input" value="99">
+                    <input type="number" id="newProductStock" class="admin-input" min="0" max="9007199254740991" step="1" required value="0">
                 </div>
                 <div class="form-group">
                     <label class="form-label">多件優惠價</label>
@@ -4078,11 +4158,9 @@ title: KEICHA 管理後台
                     <input type="number" id="newProductMaxLimit" class="admin-input" placeholder="選填">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">商品狀態</label>
+                    <label class="form-label" for="newProductStatus">販售狀態</label>
                     <select id="newProductStatus" class="admin-select">
-                        <option value="available">啟用中</option>
-                        <option value="out-of-stock">缺貨中</option>
-                        <option value="discontinued">已隱藏</option>
+                        ${matchaStatusOptions(MatchaStatus.productLabels, 'discontinued')}
                     </select>
                 </div>
             </div>
@@ -4099,6 +4177,9 @@ title: KEICHA 管理後台
     }
 
     async function createProduct() {
+        const stockInput = document.getElementById('newProductStock');
+        const stock = MatchaStatus.stockQuantity(stockInput.value);
+        if (stock === null) { stockInput.reportValidity(); return; }
         try {
             const newProduct = {
                 brand_id: currentBrand.id,
@@ -4106,11 +4187,10 @@ title: KEICHA 管理後台
                 spec: document.getElementById('newProductSpec').value,
                 price: parseInt(document.getElementById('newProductPrice').value) || 0,
                 price_multi: parseInt(document.getElementById('newProductPriceMulti').value) || null,
-                stock: parseInt(document.getElementById('newProductStock').value) || 99,
+                stock,
                 max_limit: parseInt(document.getElementById('newProductMaxLimit').value) || null,
-                status: document.getElementById('newProductStatus').value,
+                ...MatchaStatus.firestoreFields(document.getElementById('newProductStatus').value),
                 image_url: document.getElementById('newProductImageUrl').value,
-                hidden: false,
                 display_order: 0,
                 created_at: firebase.firestore.FieldValue.serverTimestamp()
             };
@@ -4133,23 +4213,10 @@ title: KEICHA 管理後台
                 <input type="text" id="brandName" class="admin-input" value="${brand.name}">
             </div>
             <div class="form-group">
-                <label class="form-label">狀態</label>
+                <label class="form-label" for="brandStatus">接單狀態</label>
                 <select id="brandStatus" class="admin-select">
-                    <option value="available" ${(brand.status === 'available' || brand.status === 'active') ? 'selected' : ''}>啟用中</option>
-                    <option value="out-of-stock" ${brand.status === 'out-of-stock' ? 'selected' : ''}>缺貨中</option>
-                    <option value="discontinued" ${(brand.status === 'discontinued' || brand.status === 'inactive') ? 'selected' : ''}>已隱藏</option>
+                    ${matchaStatusOptions(MatchaStatus.brandLabels, MatchaStatus.configuredStatus(brand))}
                 </select>
-            </div>
-            <div class="form-group">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <label class="form-label" style="margin-bottom: 0;">隱藏品牌</label>
-                    <div class="toggle-wrapper">
-                        <input type="checkbox" id="brandHidden" class="toggle-checkbox" ${brand.hidden ? 'checked' : ''}>
-                        <label for="brandHidden" class="toggle-label">
-                            <div class="toggle-circle"></div>
-                        </label>
-                    </div>
-                </div>
             </div>
             <div class="form-group">
                 <label class="form-label">顯示順序</label>
@@ -4167,8 +4234,7 @@ title: KEICHA 管理後台
         try {
             const updateData = {
                 name: document.getElementById('brandName').value,
-                status: document.getElementById('brandStatus').value,
-                hidden: document.getElementById('brandHidden').checked,
+                ...MatchaStatus.firestoreFields(document.getElementById('brandStatus').value),
                 display_order: parseInt(document.getElementById('brandOrder').value) || 0,
                 updated_at: firebase.firestore.FieldValue.serverTimestamp()
             };

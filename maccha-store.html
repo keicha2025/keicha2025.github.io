@@ -46,6 +46,7 @@ hide_footer: true
 <!-- KEICHA UI Dialog System -->
 <link rel="stylesheet" href="css/ui-dialog.css">
 <script src="js/ui-dialog.js"></script>
+<script src="js/matcha-status.js"></script>
 <script src="js/api.js"></script>
 <script src="js/member_sync.js"></script>
 
@@ -910,23 +911,25 @@ hide_footer: true
     }
 
     // --- Cart Logic ---
-    function addToCart(productId, name, price, priceMulti, stock, maxLimit, brandName) {
-        const productData = allProducts.find(p => p.key === productId) || {};
-        const brandKey = productData.brand_id || 'default';
-        const spec = productData.spec || '';
+    function addToCart(productId, name, price, priceMulti, stock, brandName) {
+        const productData = allProducts.find(p => p.key === productId);
+        const brand = brandList.find(item => item.key === productData?.brand_id);
+        const brandKey = productData?.brand_id;
+        const spec = productData?.spec || '';
 
         const qtyToAdd = tempQtyMap[productId] || 1;
         const existingItem = cart.find(item => item.productId === productId);
 
         let currentCartQty = existingItem ? existingItem.qty : 0;
-        if (currentCartQty + qtyToAdd > stock) { KUI.alert("抱歉，庫存不足！"); return; }
-        if (maxLimit && currentCartQty + qtyToAdd > maxLimit) { KUI.alert(`${name} 每筆訂單限購 ${maxLimit} 件`); return; }
+        const issue = MatchaStatus.purchaseIssue(productData, brand, currentCartQty + qtyToAdd);
+        if (issue) { KUI.alert(`${name}：${issue}`); return; }
 
         if (existingItem) {
             existingItem.qty += qtyToAdd;
         } else {
             cart.push({
                 productId: productId,
+                catalogId: productData.id,
                 brand_key: brandKey,
                 name: name,
                 brandName: brandName,
@@ -1256,7 +1259,46 @@ hide_footer: true
     }
 
     // --- 送出訂單 (含嚴格驗證) ---
-    function submitOrder(btn) {
+    async function checkCartAvailability(items) {
+        const productCollection = db.collection('matcha_products');
+        const productIds = [...new Set(items.map(item => item.catalogId).filter(Boolean))];
+        const [documents, legacyProducts] = await Promise.all([
+            Promise.all(productIds.map(id => productCollection.doc(id).get({ source: 'server' }))),
+            items.some(item => !item.catalogId) ? productCollection.get({ source: 'server' }) : null
+        ]);
+        const productsById = new Map(documents.filter(doc => doc.exists).map(doc => [doc.id, doc.data()]));
+        const legacyByKey = new Map();
+        legacyProducts?.forEach(doc => {
+            const product = doc.data();
+            const key = `${product.brand_id}_${product.name}`;
+            // An ambiguous old cart key needs to be added again from the catalogue.
+            legacyByKey.set(key, legacyByKey.has(key) ? null : { id: doc.id, product });
+        });
+        const entries = items.map(item => ({
+            item,
+            catalogue: item.catalogId ? { id: item.catalogId, product: productsById.get(item.catalogId) } : legacyByKey.get(item.productId)
+        }));
+        const quantities = new Map();
+        entries.forEach(({ item, catalogue }) => {
+            if (!catalogue?.product) return;
+            quantities.set(catalogue.id, (quantities.get(catalogue.id) || 0) + Number(item.qty));
+        });
+        const brandIds = [...new Set(entries.map(({ catalogue }) => catalogue?.product?.brand_id).filter(Boolean))];
+        const brands = await Promise.all(brandIds.map(id => db.collection('matcha_brands').doc(id).get({ source: 'server' })));
+        const brandsById = new Map(brands.filter(doc => doc.exists).map(doc => [doc.id, doc.data()]));
+        return entries.flatMap(({ item, catalogue }) => {
+            const product = catalogue?.product;
+            const quantity = quantities.get(catalogue?.id);
+            const issue = !Number.isSafeInteger(Number(item.qty)) || Number(item.qty) < 1
+                ? '請重新加入購物車'
+                : MatchaStatus.purchaseIssue(product, brandsById.get(product?.brand_id), quantity);
+            return issue ? [`${item.brandName ? item.brandName + '｜' : ''}${item.name}：${issue}`] : [];
+        });
+    }
+
+    async function submitOrder(btn) {
+        if (btn.disabled || !cart.length) return;
+        const orderItems = cart.map(item => ({ ...item }));
         // 1. 取得欄位值
         const phone = document.getElementById('input-phone').value.trim();
         const name = document.getElementById('input-name').value.trim();
@@ -1310,6 +1352,29 @@ hide_footer: true
         }
 
         // 4. 準備送出
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loader h-5 w-5 border-2 border-white rounded-full"></span> 處理中...';
+
+        try {
+            const issues = await checkCartAvailability(orderItems);
+            if (issues.length) {
+                await KUI.alert('以下商品目前無法依購物車內容訂購，請先調整購物車：\n' + issues.join('\n'));
+                closeAllPanels();
+                openCart();
+                return;
+            }
+        } catch (error) {
+            console.error(error);
+            await KUI.alert('目前無法確認商品狀態，請稍後再試。');
+            return;
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<span class="material-symbols-rounded">verified</span> 確認送出訂單';
+        }
+        if (JSON.stringify(cart) !== JSON.stringify(orderItems)) {
+            KUI.alert('購物車已變更，請確認後再送出。');
+            return;
+        }
         btn.disabled = true;
         btn.innerHTML = '<span class="loader h-5 w-5 border-2 border-white rounded-full"></span> 處理中...';
 
@@ -1467,26 +1532,12 @@ hide_footer: true
                 shippingRules = shipSnap.docs.map(doc => doc.data());
                 globalMethods = methodsSnap.docs.map(doc => doc.data());
 
-                // 2026.03.14 Unify Brand Status Helper
-                window.getBrandEffectiveStatus = function(brand) {
-                    const rawStatus = (brand.status || '').toLowerCase().trim();
-                    const isHiddenField = brand.hidden === true;
-                    // 隱藏/停用關鍵字 (含 admin 使用的 discontinued)
-                    const inactiveKeywords = ['inactive', 'hidden', 'discontinued', '已停用', '隱藏'];
-                    if (inactiveKeywords.includes(rawStatus) || isHiddenField) return 'hidden';
-                    // 啟用/接收訂單關鍵字
-                    const activeKeywords = ['active', 'available', 'open', '开团', '開團', '接收訂單中', '收單中', '可供訂購', '可訂購'];
-                    if (activeKeywords.includes(rawStatus)) return 'active';
-                    // 預設與缺貨
-                    return 'out-of-stock';
-                };
-
                 // 2. Brands (並依狀態排序：可訂購優先)
                 brandList = brandSnap.docs.map(doc => ({ key: doc.id, ...doc.data() })).sort((a, b) => {
-                    const statusA = getBrandEffectiveStatus(a);
-                    const statusB = getBrandEffectiveStatus(b);
-                    if (statusA === 'active' && statusB !== 'active') return -1;
-                    if (statusA !== 'active' && statusB === 'active') return 1;
+                    const statusA = MatchaStatus.configuredStatus(a);
+                    const statusB = MatchaStatus.configuredStatus(b);
+                    if (statusA === 'available' && statusB !== 'available') return -1;
+                    if (statusA !== 'available' && statusB === 'available') return 1;
                     return (Number(a.display_order) || 999) - (Number(b.display_order) || 999);
                 });
 
@@ -1501,9 +1552,9 @@ hide_footer: true
                 renderStatusOverview(brandList);
                 renderProductSections(brandList);
                 brandList.forEach(brand => {
-                    const status = getBrandEffectiveStatus(brand);
-                    if (status === 'hidden') return; // 完全隱藏
-                    renderProductCards(brand.key, allProducts.filter(p => p.brand_id === brand.key && !p.hidden), status);
+                    const status = MatchaStatus.configuredStatus(brand);
+                    if (status === 'discontinued') return; // 完全隱藏
+                    renderProductCards(brand.key, allProducts.filter(p => p.brand_id === brand.key && MatchaStatus.productStatus(p) !== 'discontinued'), status);
                 });
 
                 updateShippingFee();
@@ -1538,14 +1589,13 @@ hide_footer: true
         container.innerHTML = '';
         // 傳入的 brands 已在外部處理過排序 (可訂購優先)
         brands.forEach(brand => {
-            const status = getBrandEffectiveStatus(brand);
-            if (status === 'hidden') return; // 完全隱藏
+            const status = MatchaStatus.configuredStatus(brand);
+            if (status === 'discontinued') return; // 完全隱藏
 
-            let statusText = '缺貨中';
+            const statusText = MatchaStatus.brandLabels[status];
             let statusClass = 'bg-gray-200 text-gray-600';
             
-            if (status === 'active') {
-                statusText = '可訂購';
+            if (status === 'available') {
                 statusClass = 'bg-brand text-white';
             }
 
@@ -1563,8 +1613,8 @@ hide_footer: true
         if (!container) return;
         container.innerHTML = '';
         brands.forEach(brand => {
-            const status = getBrandEffectiveStatus(brand);
-            if (status === 'hidden') return; // 完全隱藏
+            const status = MatchaStatus.configuredStatus(brand);
+            if (status === 'discontinued') return; // 完全隱藏
             container.innerHTML += `
                 <section id="brand-${brand.key}" class="scroll-mt-24">
                     <h2 class="text-xl font-bold mb-6 flex items-center gap-2 text-gray-800 border-b pb-4">
@@ -1579,7 +1629,7 @@ hide_footer: true
         if (!grid) return;
         
         if (brandStatus === 'out-of-stock') {
-            grid.innerHTML = `<p class="text-gray-400 text-center col-span-full py-8">品牌缺貨中，暫不開放訂購</p>`;
+            grid.innerHTML = `<p class="text-gray-400 text-center col-span-full py-8">品牌暫停接單</p>`;
             return;
         }
 
@@ -1592,17 +1642,13 @@ hide_footer: true
             const name = product.name || '未命名';
             const price = Number(product.price) || 0;
             const priceMulti = Number(product.price_multi) || 0;
-            const status = product.status || '';
             const note = product.note || '';
             const tag = product.tag || '';
             const spec = product.spec || '';
             const imgPath = String(product.image_url || product.img || '');
-            let isStockZero = false;
-            if (product.stock !== "" && product.stock !== undefined) { if (Number(product.stock) <= 0) isStockZero = true; }
-            const isSoldOut = isStockZero || status.includes('完售');
+            const isSoldOut = MatchaStatus.productStatus(product) === 'out-of-stock';
             const hasImage = imgPath !== '';
             const hasMultiPrice = (priceMulti > 0 && priceMulti < price);
-            const maxLimit = Number(product.max_limit) || 0;
 
             let imgHTML = '';
             if (hasImage) {
@@ -1613,8 +1659,8 @@ hide_footer: true
                     </div>`;
             }
             let badgeHTML = '';
-            if (tag) { badgeHTML = `<span class="absolute top-3 right-3 bg-brand text-white text-xs font-semibold px-2.5 py-0.5 rounded-[var(--r-full)] z-10 shadow-sm">${tag}</span>`; }
-            else if (isSoldOut) { badgeHTML = `<span class="absolute top-3 right-3 bg-gray-500 text-white text-xs font-semibold px-2.5 py-0.5 rounded-[var(--r-full)] z-10 shadow-sm">缺貨中</span>`; }
+            if (!isSoldOut && tag) { badgeHTML = `<span class="absolute top-3 right-3 bg-brand text-white text-xs font-semibold px-2.5 py-0.5 rounded-[var(--r-full)] z-10 shadow-sm">${tag}</span>`; }
+            else if (isSoldOut) { badgeHTML = `<span class="absolute top-3 right-3 bg-gray-500 text-white text-xs font-semibold px-2.5 py-0.5 rounded-[var(--r-full)] z-10 shadow-sm">${MatchaStatus.productLabels['out-of-stock']}</span>`; }
 
             let priceHTML = '';
             if (hasMultiPrice) {
@@ -1627,8 +1673,8 @@ hide_footer: true
             let limitLabel = '';
 
             const btnClass = isSoldOut ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-brand text-white transition active:scale-95 hover:bg-brandDark shadow-md shadow-brand/10';
-            const clickEvent = isSoldOut ? '' : `onclick="addToCart('${productId}', '${name}', ${price}, ${priceMulti}, ${product.stock}, ${maxLimit}, '${brandList.find(b => b.key === brandKey)?.name || 'KEICHA'}')"`;
-            const btnText = isSoldOut ? '缺貨中' : '加入購物車';
+            const clickEvent = isSoldOut ? '' : `onclick="addToCart('${productId}', '${name}', ${price}, ${priceMulti}, ${MatchaStatus.stockQuantity(product.stock)}, '${brandList.find(b => b.key === brandKey)?.name || 'KEICHA'}')"`;
+            const btnText = isSoldOut ? MatchaStatus.productLabels['out-of-stock'] : '加入購物車';
             const qtyDisable = isSoldOut ? 'disabled opacity-50' : '';
             const topRowClass = `flex gap-4 md:contents ${hasImage ? 'items-center' : ''}`;
 
@@ -1652,7 +1698,7 @@ hide_footer: true
                             <span id="iq-${productId}" class="text-xs font-bold px-2 text-center">1</span>
                             <button class="w-8 h-full flex items-center justify-center text-brand font-bold" onclick="adjQty('${productId}', 1)" ${qtyDisable}>+</button>
                         </div>
-                        <button class="flex-1 h-12 rounded-[var(--r-md)] text-xs font-bold ${btnClass}" ${clickEvent}>${btnText}</button>
+                        <button class="flex-1 h-12 rounded-[var(--r-md)] text-xs font-bold ${btnClass}" ${isSoldOut ? 'disabled' : clickEvent}>${btnText}</button>
                     </div>
                 </div>`;
         });

@@ -10,9 +10,9 @@
 用於管理前端顯示的品牌類別。
 - **ID**: 品牌名稱 (例如 `一保堂`) 或隨機生成
 - `name` (String): 品牌顯示名稱
-- `status` (String): `active` (啟用) | `inactive` (停用)
+- `status` (String): `available`（開放接單）、`out-of-stock`（暫停接單）、`discontinued`（已下架）。讀取時相容舊值 `active` 和 `inactive`。
 - `display_order` (Number): 排序權重 (越小越靠前)
-- `hidden` (Boolean): 是否在前端隱藏
+- `hidden` (Boolean): 相容舊資料。為 `true` 時視為已下架。新版寫入同時依販售或接單狀態更新此欄。
 - `created_at` (Timestamp): 建立時間
 
 ### `matcha_products` - 商品管理
@@ -23,15 +23,17 @@
 - `spec` (String): 規格描述 (如 `30g罐裝`, `20g紙盒裝`)
 - `price` (Number): 單價
 - `price_multi` (Number): 同品牌商品兩件以上的優待單價
-- `status` (String): `available` (有貨) | `out-of-stock` (缺貨)
-- `stock` (Number): 庫存數量
+- `status` (String): `available`（可訂購）、`out-of-stock`（手動缺貨中）、`discontinued`（已下架）。可訂購商品在庫存歸零時顯示缺貨中，補貨後恢復可訂購。
+- `stock` (Number): 非負整數。零庫存或舊資料的庫存無法辨識時，前台暫停販售。
 - `max_limit` (Number): 單筆訂單購買上限
 - `tag` (String): 特殊標籤 (如 `現貨`, `期間限定`)
 - `note` (String): 商品簡介或備註
 - `image_url` (String): 商品圖片連結
-- `hidden` (Boolean): 是否隱藏
+- `hidden` (Boolean): 相容舊資料。為 `true` 時視為已下架。新版寫入時與 `status` 同步。
 - `category` (String): 分類名稱 (如 `日本代購`)
 - `created_at` (Timestamp)
+
+品牌暫停接單時，前台保留品牌區塊並顯示暫停接單。品牌已下架時，前台隱藏整個品牌。這兩種情況都保留旗下商品各自的販售狀態。
 
 ### `orders` - 訂單管理
 存儲來自抹茶商店 (含 DIY 自填單) 的訂單。

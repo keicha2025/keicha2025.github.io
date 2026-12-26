@@ -106,3 +106,8 @@
 - Truncate the merchant (`商家`) column in `admin.html` phone proxy (`電話代撥`) tab to 30 characters followed by `...`, with the full name preserved in the cell `title` attribute.
 
 調整 `admin.html` 管理後台「電話代撥」頁籤的「商家」欄位，超過 30 個字元時截斷並顯示 `...`，滑鼠懸停時透過 `title` 顯示完整名稱。
+## 2026-12-26 — 統一抹茶商品販售狀態
+
+- 前台、後台單筆與批次編輯，以及單一品牌和全品牌 Excel，統一使用「可訂購」、「缺貨中」與「已下架」。舊版 Excel 匯入預覽會指出狀態衝突及無效資料。
+- 新商品預設已下架及零庫存。零庫存會暫停訂購，補貨後依商品設定恢復。品牌暫停接單或下架時，旗下商品一起停止接單。
+- 送單前重新讀取商品和品牌的最新狀態、庫存及限購數量，並列出需要調整的購物車品項。
