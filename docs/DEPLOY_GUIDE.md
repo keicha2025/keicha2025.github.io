@@ -28,7 +28,7 @@
 gh workflow run deploy.yml --ref main
 ```
 
-Firebase Hosting 的 GitHub Actions 工作需要儲存庫或 `firebase-hosting` 環境下的 `FIREBASE_SERVICE_ACCOUNT_KEICHA_MEMBERSHIP_SYSTEM` secret。若 Actions 憑證缺少或失效，使用已登入且有部署權限的 Firebase CLI 補發。先安裝並登入 GitHub CLI 與 Firebase CLI，再從專案目錄執行以下命令。
+Firebase Hosting 的 GitHub Actions 工作需要儲存庫或 `firebase-hosting` 環境下的 `FIREBASE_SERVICE_ACCOUNT_KEICHA_MEMBERSHIP_SYSTEM` secret。此 secret 已設定在 `firebase-hosting` 環境，內容為服務帳戶 `github-actions-hosting@keicha-membership-system.iam.gserviceaccount.com` 的 JSON 金鑰；該帳戶只有專案的 Firebase Hosting 管理員角色，服務帳戶、IAM 與金鑰皆不需費用。若 Actions 憑證缺少或失效，使用已登入且有部署權限的 Firebase CLI 補發。先安裝並登入 GitHub CLI 與 Firebase CLI，再從專案目錄執行以下命令。
 
 ```bash
 bash sync.sh <RUN_ID>

@@ -126,3 +126,11 @@
 - Update the deployment guide and repository instructions. The Firebase retry script reuses the GitHub Actions build artifact and deploys the production Hosting target.
 
 正式發布統一到 GitHub Pages 與 Firebase Hosting 正式站，其他分支及 Firebase 預覽頻道不發布。
+
+
+## 2026-12-26 — Set up Firebase Hosting GitHub Actions credentials
+
+- Store the `FIREBASE_SERVICE_ACCOUNT_KEICHA_MEMBERSHIP_SYSTEM` secret in the `firebase-hosting` environment, using a key for the `github-actions-hosting` service account with the Firebase Hosting admin role only.
+- Document the credential in the deployment guide.
+
+補齊 Firebase Hosting 的 GitHub Actions 部署憑證，推送 `main` 後兩個正式站皆自動部署。
