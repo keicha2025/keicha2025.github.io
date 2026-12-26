@@ -1,5 +1,12 @@
 {
   "projects": {
     "default": "keicha-membership-system"
+  },
+  "targets": {
+    "keicha-membership-system": {
+      "hosting": {
+        "production": ["keicha-membership-system"]
+      }
+    }
   }
 }

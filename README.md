@@ -62,7 +62,7 @@ bundle exec jekyll build
 
 ## 發布流程
 
-每輪變更驗證通過後，追加 `CHANGELOG.md`、提交並推送至 `origin/main`。每次推送 `main` 都會觸發 GitHub Actions，部署 GitHub Pages 正式站。追蹤該提交的部署工作至結束，並檢查公開網址的變更。詳細完成條件及補跑方式見 [專案工作指示](AGENTS.md) 和 [部署指南](docs/DEPLOY_GUIDE.md)。
+每輪變更驗證通過後，追加 `CHANGELOG.md`、提交並推送至 `origin/main`。GitHub Actions 會以同一份建置產物部署到兩個正式站，分別為 [GitHub Pages](https://keicha2025.github.io/) 和 [Firebase Hosting](https://keicha-membership-system.web.app/) 的 `live` 頻道。其他分支不會部署。發布後核對兩站及對應的部署紀錄。詳細完成條件及補跑方式見 [專案工作指示](AGENTS.md) 和 [部署指南](docs/DEPLOY_GUIDE.md)。
 
 ## 後端與部署
 

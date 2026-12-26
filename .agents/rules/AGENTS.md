@@ -42,9 +42,12 @@ Replace the staged paths and commit message with the intended changes. Resolve a
 
 ## Deployment requirements
 
-After pushing a change, complete the GitHub Pages deployment path:
+Publish the verified `main` build to exactly these production sites:
 
-- Confirm the GitHub Actions workflow for the pushed commit completes successfully.
+- [GitHub Pages](https://keicha2025.github.io/) in the `github-pages` environment.
+- [Firebase Hosting](https://keicha-membership-system.web.app/) on the `live` channel.
+
+Use the same build artifact for both sites. Keep deployment off other branches and Firebase preview channels. Verify both public sites and their deployment records. Follow the [deployment guide](../../docs/DEPLOY_GUIDE.md) for a Firebase Hosting retry from the original artifact.
 
 Use the deployment commands and credentials already configured for this repository. Never print, commit, or place credentials in source files or logs. Do not claim a deployment succeeded based only on a started command, a queued workflow, or a successful local build; check the final workflow and deployment results.
 
@@ -52,4 +55,4 @@ If a required credential, permission, service, or deployment tool is unavailable
 
 ## Reporting
 
-Summarize the files changed, relevant checks and their outcomes, the commit and branch when pushed, and the verified GitHub Actions deployment status. Distinguish completed work from pending or blocked steps.
+Summarize the files changed, relevant checks and their outcomes, the commit and branch when pushed, and the verified deployment status for both production sites. Distinguish completed work from pending or blocked steps.

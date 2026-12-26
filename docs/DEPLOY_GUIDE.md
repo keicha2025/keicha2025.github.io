@@ -1,38 +1,42 @@
 # KEICHA 開發與部署指南
 
-| 推送分支 | GitHub Pages 正式站 |
+| 正式站 | 發布環境 |
 | --- | --- |
-| `main` | 自動部署 |
-| 其他分支 | — |
+| [GitHub Pages](https://keicha2025.github.io/) | `github-pages` |
+| [Firebase Hosting](https://keicha-membership-system.web.app/) | `firebase-hosting`，發布至 `live` 頻道 |
 
-- 正式站 [GitHub Pages](https://keicha2025.github.io/)
-- 原始碼儲存庫 [`keicha2025/keicha2025.github.io`](https://github.com/keicha2025/keicha2025.github.io)（Git：`https://github.com/keicha2025/keicha2025.github.io.git`）
-- 工作流程 [Keicha Automated Deployment](https://github.com/keicha2025/keicha2025.github.io/actions/workflows/deploy.yml)
+`main` 推送會啟動 [Keicha Automated Deployment](https://github.com/keicha2025/keicha2025.github.io/actions/workflows/deploy.yml)。流程建置一次，再用同一份 `jekyll-build` 產物發布兩站。其他分支不部署。介面變更在本機驗證，Firebase Beta 與預覽頻道已停用。
 
 ## 每輪變更的發布步驟
 
-1. 核對 Git 工作區、遠端與分支狀態，執行 `bundle exec jekyll build`。介面變更依 [設計規範](DESIGN_SYSTEM.md) 在本機或測試站驗證。
-2. 在 `CHANGELOG.md` 末尾新增對應的發布紀錄。以技術英文描述變更，最後附上一至兩句中文摘要，保留既有紀錄。
-3. 加入本輪相關檔案並提交，在 `main` 執行 `git push origin main`。
-4. 在 Actions 選取該提交的工作流程，確認建置與 `Deploy to GitHub Production` 的結果。也可以用 GitHub CLI 追蹤。
+1. 核對 [儲存庫](https://github.com/keicha2025/keicha2025.github.io)、分支及工作區。執行 `bundle exec jekyll build`，依 [設計規範](DESIGN_SYSTEM.md) 在本機驗證介面變更。
+2. 在 `CHANGELOG.md` 末尾追加發布紀錄，只提交本輪檔案，推送至 `origin/main`。
+3. 在 Actions 追蹤該提交的建置與兩個部署工作。也可使用 GitHub CLI。
 
    ```bash
    gh run list --workflow deploy.yml --commit "$(git rev-parse HEAD)"
    gh run watch <RUN_ID> --exit-status
    ```
 
-5. 開啟正式站，檢查本次改動已生效，確認 [github-pages 部署紀錄](https://github.com/keicha2025/keicha2025.github.io/deployments/github-pages) 的最新成功項目對應本次提交，並確認本機與 [`keicha2025/keicha2025.github.io` 的 `main`](https://github.com/keicha2025/keicha2025.github.io/tree/main) 指向同一提交。工作流程排隊、啟動或建置成功時，仍須等部署工作完成並核對網站。
+4. 開啟兩個公開網址核對本輪變更。檢查 [GitHub Pages 部署紀錄](https://github.com/keicha2025/keicha2025.github.io/deployments/github-pages) 與 [Firebase Hosting 版本記錄](https://console.firebase.google.com/project/keicha-membership-system/hosting/sites)，並記錄來源提交及發布結果。
 
 ## 重跑與手動發布
 
-失敗時查看對應工作日誌並修復原因。可以在原執行紀錄補跑失敗的工作，或在 `main` 手動選擇需要補跑的環境。
+在原執行紀錄補跑失敗的工作可沿用同一份產物。若產物已過期，從目前 `main` 重新執行整套流程。在 GitHub 網頁選擇 **Actions → Keicha Automated Deployment → Run workflow → main**。
 
 ```bash
-gh workflow run deploy.yml --ref main --field deploy_target=github_prod
+gh workflow run deploy.yml --ref main
 ```
 
-在 GitHub 網頁可到 **Actions → Keicha Automated Deployment → Run workflow**，選擇 `main` 與 `github_prod`。可選目標還有 `firebase_beta` 和 `both`。補跑同一次發布沿用原變更日誌。發布新的變更時新增一筆紀錄。
+Firebase Hosting 的 GitHub Actions 工作需要儲存庫或 `firebase-hosting` 環境下的 `FIREBASE_SERVICE_ACCOUNT_KEICHA_MEMBERSHIP_SYSTEM` secret。若 Actions 憑證缺少或失效，使用已登入且有部署權限的 Firebase CLI 補發。先安裝並登入 GitHub CLI 與 Firebase CLI，再從專案目錄執行以下命令。
+
+```bash
+bash sync.sh <RUN_ID>
+```
+
+腳本只接收目前 `origin/main` 的正式部署執行 ID。它下載該次 `jekyll-build` 產物，使用同一提交的 Firebase 設定，部署指定的 Hosting 正式站，並把提交編號寫入 Firebase 發布訊息。完成後核對 `live` 版本紀錄與公開網址。
 
 ## 部署設定
 
-- GitHub Pages 在 **Settings → Pages → Build and deployment** 使用 **GitHub Actions**。
+- GitHub 的 **Settings → Pages → Build and deployment** 使用 **GitHub Actions**。
+- Firebase 的 `production` 目標只對應 `keicha-membership-system`。兩種發布路徑只更新 Hosting 網站內容與設定。Firestore 規則有自己的發布範圍。

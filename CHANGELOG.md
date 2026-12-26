@@ -119,3 +119,10 @@
 ## 2026-12-26 — 加寬後台品牌提示下方間距
 
 - 品牌提示與下方商品表格之間保留 16 px 的間距。
+
+## 2026-12-26 — Limit deployments to both production sites
+
+- Publish the same `main` build to GitHub Pages and the Firebase Hosting live channel. Remove Beta deployment naming, branch triggers, and manual target options.
+- Update the deployment guide and repository instructions. The Firebase retry script reuses the GitHub Actions build artifact and deploys the production Hosting target.
+
+正式發布統一到 GitHub Pages 與 Firebase Hosting 正式站，其他分支及 Firebase 預覽頻道不發布。
