@@ -159,3 +159,11 @@
 - Remove `wj370ing@gmail.com` from the Firestore rules and the test email recipients.
 
 日本代付業務結束，移除相關程式與說明，並移除 `wj370ing@gmail.com` 的權限。
+
+## 2026-12-26 — Admin mail log and mail action for all orders
+
+- Save every admin-sent order email to an `email_logs` subcollection under the order (`orders`, `denwa_orders`, `card_orders`) and show it as 「寄信記錄」 at the bottom of each details dialog.
+- Use the `mail` icon for the send action and add it to the matcha and card order tables. Sending keeps closing a denwa order; other order types only send the letter.
+- Allow only administrators to read and write `email_logs` in `firestore.rules` and document the collection.
+
+後台寄出的每封信都會存成紀錄，詳情視窗最下方新增「寄信記錄」。寄信按鈕改為信封圖示，並在抹茶訂單與連結訂單也提供。電話代撥寄信後仍會結案，其他訂單只寄信、不改狀態。

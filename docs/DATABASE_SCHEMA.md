@@ -169,6 +169,17 @@
 - `request_id` (String): 防止重複送出的識別碼
 - `created_at` (Timestamp)
 
+### `email_logs` - 寄信記錄
+後台按下「寄信」並成功寄出後，在該訂單文件下新增一筆。分別位於 `orders`、`denwa_orders`、`card_orders` 的文件之下，內含信件內容，僅管理員可讀寫。
+- **ID**: 隨機生成
+- `kind` (String): `denwa` | `orders` | `card_orders`
+- `recipient` (String): 收件人 Email
+- `subject`, `intro`, `note`, `outro` (String): 信件主旨、開頭、備註、結尾
+- `rows` (Array): `[{ label, value }]` 信件中的資料表格
+- `btn1`, `btn2` (Object): `{ show, text, link }` 信件按鈕設定
+- `sent_by` (String): 操作的管理員 Email
+- `sent_at` (Timestamp)
+
 ### `order_counters` - 訂單編號計數器
 - **ID**: 日期代碼。前台為「前綴字元 + `YYMMDD`」(如 `M251226`)，GAS 為 `YYMMDD`
 - `count` (Number): 當日已編到第幾號，交易遞增後組成訂單編號

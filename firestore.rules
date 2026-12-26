@@ -56,6 +56,11 @@ service cloud.firestore {
     match /shipping_methods/{docId} { allow read: if true; allow write: if isAdmin(); }
     match /config/{docId} { allow read: if true; allow write: if isAdmin(); }
 
+    // 5. 寄信記錄 (各訂單文件下的子集合，內含信件內容，僅管理員可讀寫)
+    match /orders/{docId}/email_logs/{logId} { allow read, write: if isAdmin(); }
+    match /denwa_orders/{docId}/email_logs/{logId} { allow read, write: if isAdmin(); }
+    match /card_orders/{docId}/email_logs/{logId} { allow read, write: if isAdmin(); }
+
     function isAdmin() {
       return request.auth != null && (
         request.auth.token.email == 'wj209ing@gmail.com' ||

@@ -6,3 +6,4 @@
 - 管理員帳號為 `wj209ing@gmail.com` 與 `keicha.nihoncha@gmail.com`，列於 `admin.html` 的 `ALLOWED_ADMINS` 與 `firestore.rules` 的 `isAdmin()`；新增時兩處都要改，且 Firestore 規則需另行手動發布。
 - 訂單維持統一四狀態，後台不限制狀態間的轉換（2026-12-26 確認不加限制）。
 - 日本代付 (`proxy_pay_orders`、`config/proxy_pay`) 業務已於 2026-12-26 結束，相關程式與說明已移除，勿再新增。Firestore 內的舊代付訂單資料未刪除，且已無存取權限。
+- 後台寄信（電話代撥的「寄信結案」與抹茶、連結訂單的「寄信」）共用 GAS 的 `denwa_close_case`，寄出後寫入該訂單文件下的 `email_logs` 子集合，詳情視窗最下方顯示「寄信記錄」。子集合需要 `firestore.rules` 的管理員規則，且要手動發布；電話代撥寄信會結案，其他訂單只寄信。GAS 端的寄信身分檢查目前只允許 `wj209ing@gmail.com`。

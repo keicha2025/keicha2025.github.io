@@ -2325,6 +2325,9 @@ title: KEICHA 管理後台
                                 <button class="btn btn-secondary action-btn" style="padding: 6px; width: 32px; height: 32px;" title="編輯" onclick='editOrder(${JSON.stringify(order).replace(/'/g, "&apos;")}); event.stopPropagation();'>
                                     <span class="material-symbols-rounded" style="font-size: 18px;">edit</span>
                                 </button>
+                                <button class="btn btn-secondary action-btn" style="padding: 6px; width: 32px; height: 32px; color: #6ea44c;" title="寄信" onclick='closeDenwaCase(${JSON.stringify(order).replace(/'/g, "&apos;")}, "orders"); event.stopPropagation();'>
+                                    <span class="material-symbols-rounded" style="font-size: 18px;">mail</span>
+                                </button>
                             </div>
                         </td>
                     </tr>
@@ -2407,7 +2410,7 @@ title: KEICHA 管理後台
         }
     }
 
-    function viewOrderDetails(order) {
+    async function viewOrderDetails(order) {
         const bodyHtml = `
             <div style="display: flex; flex-direction: column; gap: 16px; font-size: 0.9rem;">
                 <div style="background: #f8fafc; padding: 12px; border-radius: 8px;">
@@ -2472,9 +2475,12 @@ title: KEICHA 管理後台
                     <div style="font-weight: bold; color: #4b5563; margin-bottom: 4px;">賣家備註 (回覆)</div>
                     <div style="white-space: pre-wrap;">${order.seller_note}</div>
                 </div>` : ''}
+                <hr style="border: 0; border-top: 1px solid #f1f5f9; margin: 0;">
+                ${emailLogSectionHtml('orders', order.id)}
             </div>
         `;
         openModal(`訂單詳情`, bodyHtml, `<button class="btn btn-primary" onclick="closeModal()">關閉</button>`);
+        loadEmailLogs();
     }
 
     async function deleteOrder(orderId) {
@@ -2567,8 +2573,8 @@ title: KEICHA 管理後台
                                 <button class="btn btn-secondary action-btn" style="padding: 6px; width: 32px; height: 32px;" title="編輯" onclick='editDenwa(${JSON.stringify(order).replace(/'/g, "&apos;")}); event.stopPropagation();'>
                                     <span class="material-symbols-rounded" style="font-size: 18px;">edit</span>
                                 </button>
-                                <button class="btn btn-secondary action-btn" style="padding: 6px; width: 32px; height: 32px; color: #6ea44c;" title="結案" onclick='closeDenwaCase(${JSON.stringify(order).replace(/'/g, "&apos;")}); event.stopPropagation();'>
-                                    <span class="material-symbols-rounded" style="font-size: 18px;">assignment_turned_in</span>
+                                <button class="btn btn-secondary action-btn" style="padding: 6px; width: 32px; height: 32px; color: #6ea44c;" title="寄信結案" onclick='closeDenwaCase(${JSON.stringify(order).replace(/'/g, "&apos;")}, "denwa"); event.stopPropagation();'>
+                                    <span class="material-symbols-rounded" style="font-size: 18px;">mail</span>
                                 </button>
                             </div>
                         </td>
@@ -2599,7 +2605,7 @@ title: KEICHA 管理後台
         }
     }
 
-    function viewDenwaDetails(order) {
+    async function viewDenwaDetails(order) {
         const formatDT = (val, isTime = false) => {
             if (!val) return '未提供';
             if (typeof val === 'string' && val.includes('T')) {
@@ -2691,6 +2697,8 @@ title: KEICHA 管理後台
                     <div style="font-weight: bold; color: #64748b; margin-bottom: 4px;">公開回覆</div>
                     <div style="background: #fff; border: 1px solid #f1f5f9; padding: 10px; border-radius: 6px; white-space: pre-wrap; color: #334155;">${order.public_reply || '(尚未回覆)'}</div>
                 </div>
+                <hr style="border: 0; border-top: 1px solid #f1f5f9; margin: 0;">
+                ${emailLogSectionHtml('denwa', order.id)}
             </div>
         `;
         const footerHtml = `
@@ -2698,6 +2706,7 @@ title: KEICHA 管理後台
             <button class="btn btn-primary" onclick='editDenwa(${JSON.stringify(order).replace(/'/g, "&apos;")})'>編輯</button>
         `;
         openModal(`預約詳情：${order.merchant_name}`, bodyHtml, footerHtml);
+        loadEmailLogs();
     }
 
     function editDenwa(order) {
@@ -2763,12 +2772,20 @@ title: KEICHA 管理後台
     let closeCaseRows = [];
     let currentCloseCaseOrderId = null;
 
-    function getCloseCaseDraftKey(orderId) {
-        return `keicha_denwa_close_draft_${orderId}`;
+    // 可寄信的訂單類型：Firestore 集合、通知信名稱、寄出後的處理
+    const MAIL_ORDER_KINDS = {
+        denwa: { collection: 'denwa_orders', label: '電話代撥', reload: () => loadDenwaOrders(), closesStatus: true },
+        orders: { collection: 'orders', label: '訂單', reload: () => loadOrders() },
+        card_orders: { collection: 'card_orders', label: '連結訂單', reload: () => loadCardOrders() }
+    };
+
+    function getCloseCaseDraftKey(orderId, kind = 'denwa') {
+        return kind === 'denwa' ? `keicha_denwa_close_draft_${orderId}` : `keicha_${kind}_mail_draft_${orderId}`;
     }
 
     function saveCloseCaseDraft() {
         if (!currentCloseCaseOrderId) return;
+        const kind = document.getElementById('ccDraftForm')?.dataset.kind || 'denwa';
         const subjectEl = document.getElementById('ccSubject');
         if (!subjectEl) return;
 
@@ -2792,7 +2809,7 @@ title: KEICHA 管理後台
         };
 
         try {
-            localStorage.setItem(getCloseCaseDraftKey(currentCloseCaseOrderId), JSON.stringify(draft));
+            localStorage.setItem(getCloseCaseDraftKey(currentCloseCaseOrderId, kind), JSON.stringify(draft));
         } catch (e) {
             console.warn('[結案] 無法儲存草稿至 localStorage:', e);
         }
@@ -2816,7 +2833,9 @@ title: KEICHA 管理後台
         }
     }
 
-    function closeDenwaCase(order) {
+    function closeDenwaCase(order, kind = 'denwa') {
+        const mailKind = MAIL_ORDER_KINDS[kind] ? kind : 'denwa';
+        const orderDisplayId = (order.order_id && order.order_id !== 'N/A') ? order.order_id : order.id;
         const formatDT = (val, isTime = false) => {
             if (!val) return '';
             if (typeof val === 'string' && val.includes('T')) {
@@ -2837,7 +2856,7 @@ title: KEICHA 管理後台
 
         // 初始化表格列（移除預約方案）
         closeCaseRows = [
-            { label: '訂單編號', value: (order.order_id && order.order_id !== 'N/A') ? order.order_id : order.id },
+            { label: '訂單編號', value: orderDisplayId },
             { label: '預約商家', value: order.merchant_name || '' },
             { label: '預約時間', value: `${formatDT(order.service_date)} ${formatDT(order.service_time, true)}` },
             { label: '預約英文姓名', value: order.booking_name || '' },
@@ -2846,34 +2865,60 @@ title: KEICHA 管理後台
             { label: '備註', value: order.note || '' },
             { label: '在日資訊', value: order.contact_in_japan || order.japan_contact || '' }
         ];
+        if (mailKind === 'orders') {
+            closeCaseRows = [
+                { label: '訂單編號', value: orderDisplayId },
+                { label: '收件人', value: order.name || '' },
+                { label: '聯絡電話', value: order.phone || '' },
+                { label: '物流方式', value: order.logistics_type || order.logistics || '' },
+                { label: '店號 / 地址', value: order.store_id || order.shipping_address || '' },
+                { label: '商品內容', value: order.items_text || '' },
+                { label: '應付總額', value: 'NT$ ' + (order.total || 0).toLocaleString() },
+                { label: '備註', value: order.note || '' }
+            ];
+        } else if (mailKind === 'card_orders') {
+            closeCaseRows = [
+                { label: '訂單編號', value: orderDisplayId },
+                { label: '收件人', value: order.name || '' },
+                { label: '聯絡電話', value: order.phone || '' },
+                { label: '物流方式', value: order.logistics || order.logistics_type || '' },
+                { label: '收件地址', value: order.address || order.store_id || order.shipping_address || '' },
+                { label: '商品名稱', value: order.merchant_name || '' },
+                { label: '訂單總金額', value: 'NT$ ' + (order.total_budget || 0).toLocaleString() },
+                { label: '本階段金額', value: 'NT$ ' + (order.amount || 0).toLocaleString() },
+                { label: '備註', value: order.note || '' }
+            ];
+        }
+        const isDenwa = mailKind === 'denwa';
+        const defaultSubject = isDenwa ? '電話代撥結果通知' : 'KEICHA 訂單通知';
+        const defaultIntro = isDenwa
+            ? '您好：\n您的電話代撥訂單已完成，以下是您的預約明細：'
+            : '您好：\n以下是您的 KEICHA 訂單明細：';
 
         const orderId = order.id;
         currentCloseCaseOrderId = orderId;
-        const draft = loadCloseCaseDraft(orderId);
+        const draft = loadCloseCaseDraft(orderId, mailKind);
         if (draft && Array.isArray(draft.rows)) {
             closeCaseRows = draft.rows;
         }
-        const orderDisplayId = (order.order_id && order.order_id !== 'N/A') ? order.order_id : order.id;
-
         const bodyHtml = `
-            <div id="ccDraftForm" oninput="saveCloseCaseDraft()" onchange="saveCloseCaseDraft()" style="display: flex; flex-direction: column; gap: 16px; font-size: 0.9rem;">
+            <div id="ccDraftForm" data-kind="${mailKind}" oninput="saveCloseCaseDraft()" onchange="saveCloseCaseDraft()" style="display: flex; flex-direction: column; gap: 16px; font-size: 0.9rem;">
                 <!-- 郵件主旨 -->
                 <div class="form-group">
                     <label class="form-label">郵件主旨</label>
-                    <input type="text" id="ccSubject" class="admin-input" value="電話代撥結果通知">
+                    <input type="text" id="ccSubject" class="admin-input" value="${defaultSubject}">
                 </div>
 
                 <!-- 開頭問候語 -->
                 <div class="form-group">
                     <label class="form-label">開頭問候語</label>
-                    <textarea id="ccIntro" class="admin-textarea" rows="3">您好：
-您的電話代撥訂單已完成，以下是您的預約明細：</textarea>
+                    <textarea id="ccIntro" class="admin-textarea" rows="3">${defaultIntro}</textarea>
                 </div>
 
-                <!-- 預約資料表格 -->
+                <!-- 信件資料表格 -->
                 <div class="form-group">
                     <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
-                        <span>預約資料表格</span>
+                        <span>信件資料表格</span>
                         <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="addCloseCaseRow()">
                             <span class="material-symbols-rounded" style="font-size: 14px; vertical-align: middle;">add</span> 新增列
                         </button>
@@ -2888,14 +2933,15 @@ title: KEICHA 管理後台
                     <textarea id="ccNote" class="admin-textarea" rows="2" placeholder="例如：已與店家確認保留位置"></textarea>
                 </div>
 
-                <!-- 需補款 -->
+                <!-- 需補款 (僅電話代撥) -->
+                ${isDenwa ? `
                 <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px;">
                     <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
                         <input type="checkbox" id="ccNeedPayment" onchange="togglePaymentOutro()">
                         <label class="form-label" style="margin: 0; font-weight: 700; color: #6ea44c;">需補款</label>
                     </div>
                     <p style="font-size: 0.75rem; color: #94a3b8; margin: 0;">勾選後，結尾訊息將帶入補款提示，並自動顯示「前往付款」按鈕。</p>
-                </div>
+                </div>` : ''}
 
                 <!-- 結尾訊息 -->
                 <div class="form-group">
@@ -2931,13 +2977,13 @@ title: KEICHA 管理後台
 
         const footerHtml = `
             <button class="btn btn-secondary" onclick="closeModal()">取消</button>
-            <button class="btn btn-primary" onclick="sendCloseCase('${orderId}', '${orderDisplayId}')">
+            <button class="btn btn-primary" onclick="sendCloseCase('${orderId}', '${mailKind}')">
                 <span class="material-symbols-rounded" style="font-size: 18px; vertical-align: middle;">send</span>
                 發送
             </button>
         `;
 
-        openModal(`結案通知：${orderDisplayId}`, bodyHtml, footerHtml);
+        openModal(`${isDenwa ? '結案通知' : '寄信通知'}：${orderDisplayId}`, bodyHtml, footerHtml);
 
         // Modal 開啟後渲染表格並還原草稿
         setTimeout(() => {
@@ -2945,7 +2991,8 @@ title: KEICHA 管理後台
                 if (typeof draft.subject === 'string') document.getElementById('ccSubject').value = draft.subject;
                 if (typeof draft.intro === 'string') document.getElementById('ccIntro').value = draft.intro;
                 if (typeof draft.note === 'string') document.getElementById('ccNote').value = draft.note;
-                if (typeof draft.needPayment === 'boolean') document.getElementById('ccNeedPayment').checked = draft.needPayment;
+                // 「需補款」僅電話代撥表單才有
+                if (typeof draft.needPayment === 'boolean' && document.getElementById('ccNeedPayment')) document.getElementById('ccNeedPayment').checked = draft.needPayment;
                 if (typeof draft.outro === 'string') document.getElementById('ccOutro').value = draft.outro;
                 if (draft.btn1) {
                     if (typeof draft.btn1.show === 'boolean') document.getElementById('ccBtn1Show').checked = draft.btn1.show;
@@ -3049,7 +3096,8 @@ title: KEICHA 管理後台
     }
 
     // 產生管理員版信件 HTML
-    function generateAdminCloseCaseHTML(orderDisplayId, rows) {
+    function generateAdminCloseCaseHTML(orderDisplayId, rows, mailKind = 'denwa') {
+        const title = mailKind === 'denwa' ? '電話代撥結案' : MAIL_ORDER_KINDS[mailKind].label + '通知信';
         const tableRowsHtml = rows.map(r => `
             <tr>
                 <th style="text-align: left; padding: 10px; background: #f8fafc; color: #64748b; border-bottom: 1px solid #eee; width: 35%; font-weight: normal;">${r.label}</th>
@@ -3064,12 +3112,15 @@ title: KEICHA 管理後台
             </div>
         `;
 
-        return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;padding:0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;line-height:1.8;color:#334155;background-color:#ffffff}.tbl{width:100%;border-collapse:collapse;margin:0 auto 20px;font-size:13px}</style></head><body style="margin:0;padding:0;background:#ffffff"><div style="width:100%;max-width:600px;margin:0 auto;background:#fff"><div style="padding:20px"><div style="border-bottom:2px solid #6ea44c;padding-bottom:12px;margin-bottom:25px"><h2 style="color:#6ea44c;margin:0;font-size:20px">電話代撥結案</h2></div><div style="margin-bottom:25px;font-size:15px;color:#334155">電話代撥訂單 <strong style="color:#6ea44c;">${orderDisplayId}</strong> 已完成：</div><table class="tbl">${tableRowsHtml}</table>${adminButtonHTML}<div style="border-top:1px solid #eee;padding-top:30px;text-align:center"><img src="https://keicha2025.github.io/images/KEICHA_logotype.png" alt="KEICHA" width="120" style="display:block;margin:10px auto;border:0"><p style="font-size:9px;color:#cbd5e1;margin-top:15px;letter-spacing:3px">© 2025 KEICHA ALL RIGHTS RESERVED.</p></div></div></div></body></html>`;
+        return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;padding:0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;line-height:1.8;color:#334155;background-color:#ffffff}.tbl{width:100%;border-collapse:collapse;margin:0 auto 20px;font-size:13px}</style></head><body style="margin:0;padding:0;background:#ffffff"><div style="width:100%;max-width:600px;margin:0 auto;background:#fff"><div style="padding:20px"><div style="border-bottom:2px solid #6ea44c;padding-bottom:12px;margin-bottom:25px"><h2 style="color:#6ea44c;margin:0;font-size:20px">${title}</h2></div><div style="margin-bottom:25px;font-size:15px;color:#334155">訂單 <strong style="color:#6ea44c;">${orderDisplayId}</strong> ${mailKind === 'denwa' ? '已完成' : '已寄出通知信'}：</div><table class="tbl">${tableRowsHtml}</table>${adminButtonHTML}<div style="border-top:1px solid #eee;padding-top:30px;text-align:center"><img src="https://keicha2025.github.io/images/KEICHA_logotype.png" alt="KEICHA" width="120" style="display:block;margin:10px auto;border:0"><p style="font-size:9px;color:#cbd5e1;margin-top:15px;letter-spacing:3px">© 2025 KEICHA ALL RIGHTS RESERVED.</p></div></div></div></body></html>`;
     }
 
     // 發送結案信件
-    async function sendCloseCase(orderId, orderDisplayId) {
+    async function sendCloseCase(orderId, kind) {
         try {
+            const mailKind = MAIL_ORDER_KINDS[kind] ? kind : 'denwa';
+            const mailCfg = MAIL_ORDER_KINDS[mailKind];
+            const isDenwa = mailKind === 'denwa';
             const subject = document.getElementById('ccSubject').value;
             const intro = document.getElementById('ccIntro').value;
             const note = document.getElementById('ccNote').value;
@@ -3087,27 +3138,32 @@ title: KEICHA 管理後台
             };
 
             // 從原始資料取得客戶 email
-            const doc = await db.collection('denwa_orders').doc(orderId).get();
+            const orderRef = db.collection(mailCfg.collection).doc(orderId);
+            const doc = await orderRef.get();
             const orderData = doc.data();
             const email = orderData.email;
+            const orderDisplayId = (orderData.order_id && orderData.order_id !== 'N/A') ? orderData.order_id : orderId;
 
             if (!email || !email.includes('@')) {
                 KUI.alert('此訂單無有效客戶 Email，無法發送結案信件。\n\n訂單 email 值: ' + JSON.stringify(email));
                 return;
             }
 
-            openModal('發送中...', '<div class="loader"></div><p style="text-align: center; color: #6b7280;">正在發送結案通知信件至 ' + email + '...</p>', '');
+            openModal('發送中...', '<div class="loader"></div><p style="text-align: center; color: #6b7280;">正在發送通知信件至 ' + email + '...</p>', '');
 
             // 產生客戶版 HTML
             const htmlBody = generateCloseCaseEmailHTML(subject, intro, closeCaseRows, note, outro, btn1, btn2);
             // 產生管理員版 HTML
-            const adminHtmlBody = generateAdminCloseCaseHTML(orderDisplayId, closeCaseRows);
+            const adminHtmlBody = generateAdminCloseCaseHTML(orderDisplayId, closeCaseRows, mailKind);
+            const adminSubject = isDenwa
+                ? 'KEICHA 電話代撥結案 - ' + orderDisplayId
+                : 'KEICHA ' + mailCfg.label + '通知信 - ' + orderDisplayId;
 
             const payload = {
                 email: email,
                 subject: subject,
                 htmlBody: htmlBody,
-                adminSubject: `KEICHA 電話代撥結案 - ${orderDisplayId}`,
+                adminSubject: adminSubject,
                 adminHtmlBody: adminHtmlBody
             };
 
@@ -3122,16 +3178,39 @@ title: KEICHA 管理後台
             console.log('[結案] GAS 回應:', result);
 
             if (result && result.success) {
-                // 更新 Firestore 狀態為已完成
-                await db.collection('denwa_orders').doc(orderId).update({
-                    status: 'completed',
-                    updated_at: firebase.firestore.FieldValue.serverTimestamp()
-                });
+                if (isDenwa) {
+                    // 更新 Firestore 狀態為已完成
+                    await orderRef.update({
+                        status: 'completed',
+                        updated_at: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                }
+
+                // 保存寄信記錄（存失敗不影響已寄出的信）
+                let logSaved = true;
+                try {
+                    await orderRef.collection('email_logs').add({
+                        kind: mailKind,
+                        recipient: email,
+                        subject: subject,
+                        intro: intro,
+                        rows: closeCaseRows,
+                        note: note,
+                        outro: outro,
+                        btn1: btn1,
+                        btn2: btn2,
+                        sent_by: user ? user.email : null,
+                        sent_at: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                } catch (logError) {
+                    logSaved = false;
+                    console.error('[結案] 寄信記錄儲存失敗:', logError);
+                }
 
                 clearCloseCaseDraft(orderId);
-                KUI.alert('信件已發送，裝態已更新為「已完成」\n\n收件人: ' + email);
+                KUI.alert('信件已發送' + (isDenwa ? '，狀態已更新為「已完成」' : '') + (logSaved ? '' : '（寄信記錄儲存失敗）') + '\n\n收件人: ' + email);
                 closeModal();
-                loadDenwaOrders();
+                mailCfg.reload();
             } else {
                 const errMsg = result ? (result.error || result.message || JSON.stringify(result)) : '無回應';
                 KUI.alert('發送失敗：' + errMsg);
@@ -3140,6 +3219,78 @@ title: KEICHA 管理後台
         } catch (error) {
             console.error('[結案] 發生錯誤:', error);
             KUI.alert('發生異常錯誤：' + error.message);
+        }
+    }
+
+    // ========== 寄信記錄 ==========
+    // 記錄儲存在各訂單文件下的 email_logs 子集合，僅管理員可讀寫
+    function escapeMailText(text) {
+        return String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function emailLogSectionHtml(kind, orderId) {
+        return `
+            <div id="emailLogSection" data-kind="${kind}" data-id="${orderId}">
+                <div style="font-weight: bold; color: #64748b; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                    <span class="material-symbols-rounded" style="font-size: 18px;">mail</span>寄信記錄
+                </div>
+                <div id="emailLogList" style="font-size: 0.85rem; color: #94a3b8;">載入中...</div>
+            </div>
+        `;
+    }
+
+    function emailLogItemHtml(log) {
+        const rows = Array.isArray(log.rows) ? log.rows : [];
+        const rowsHtml = rows.map(r => `
+            <div style="display: flex; gap: 8px; border-bottom: 1px solid #f1f5f9; padding: 4px 0;">
+                <div style="flex: 0 0 30%; color: #64748b;">${escapeMailText(r.label)}</div>
+                <div style="flex: 1; font-weight: 600; color: #334155; white-space: pre-wrap;">${escapeMailText(r.value) || '--'}</div>
+            </div>`).join('');
+        const buttons = [log.btn1, log.btn2].filter(b => b && b.show);
+        const buttonsHtml = buttons.length ? `
+            <div style="color: #64748b; margin-top: 6px;">信件按鈕：${buttons.map(b => escapeMailText(b.text) + ' (' + escapeMailText(b.link) + ')').join('、')}</div>` : '';
+        const noteHtml = log.note ? `
+            <div style="margin-top: 6px; color: #64748b;">備註：<span style="color: #334155; white-space: pre-wrap;">${escapeMailText(log.note)}</span></div>` : '';
+
+        return `
+            <div style="background: #fff; border: 1px solid #f1f5f9; padding: 10px; border-radius: 6px; margin-bottom: 8px;">
+                <div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                    <div style="font-weight: 600; color: #334155;">${escapeMailText(log.subject) || '(無主旨)'}</div>
+                    <div style="font-size: 0.75rem; color: #64748b; white-space: nowrap;">${formatFullDateTime(log.sent_at)}</div>
+                </div>
+                <div style="font-size: 0.8rem; color: #64748b; word-break: break-all;">收件人：${escapeMailText(log.recipient) || '未記錄'}${log.sent_by ? '　寄信人：' + escapeMailText(log.sent_by) : ''}</div>
+                <details style="margin-top: 6px;">
+                    <summary style="cursor: pointer; font-size: 0.8rem; color: #6ea44c;">檢視信件內容</summary>
+                    <div style="white-space: pre-wrap; color: #334155; margin-top: 6px;">${escapeMailText(log.intro)}</div>
+                    <div style="margin-top: 6px;">${rowsHtml}</div>
+                    ${noteHtml}
+                    <div style="white-space: pre-wrap; color: #334155; margin-top: 6px;">${escapeMailText(log.outro)}</div>
+                    ${buttonsHtml}
+                </details>
+            </div>
+        `;
+    }
+
+    async function loadEmailLogs() {
+        const section = document.getElementById('emailLogSection');
+        if (!section) return;
+        const list = section.querySelector('#emailLogList');
+        try {
+            const snapshot = await db.collection(MAIL_ORDER_KINDS[section.dataset.kind].collection)
+                .doc(section.dataset.id)
+                .collection('email_logs')
+                .orderBy('sent_at', 'desc')
+                .get();
+            if (!section.isConnected) return; // 詳情視窗已關閉或換成其他訂單
+            if (snapshot.empty) {
+                list.textContent = '(尚無寄信記錄)';
+                return;
+            }
+            list.innerHTML = snapshot.docs.map(d => emailLogItemHtml(d.data())).join('');
+        } catch (error) {
+            if (!section.isConnected) return;
+            console.error('[寄信記錄] 載入失敗:', error);
+            list.textContent = '寄信記錄載入失敗：' + error.message;
         }
     }
 
@@ -5866,6 +6017,9 @@ ${!rule.method.includes('宅配') ? `
                                 <button class="btn btn-secondary action-btn" style="padding: 6px; width: 32px; height: 32px;" title="編輯" onclick='editLinkOrder(${JSON.stringify({ id: doc.id, ...data }).replace(/'/g, "&apos;")}); event.stopPropagation();'>
                                     <span class="material-symbols-rounded" style="font-size: 18px;">edit</span>
                                 </button>
+                                <button class="btn btn-secondary action-btn" style="padding: 6px; width: 32px; height: 32px; color: #6ea44c;" title="寄信" onclick='closeDenwaCase(${JSON.stringify({ id: doc.id, ...data }).replace(/'/g, "&apos;")}, "card_orders"); event.stopPropagation();'>
+                                    <span class="material-symbols-rounded" style="font-size: 18px;">mail</span>
+                                </button>
                                 <button class="btn btn-secondary action-btn" style="padding: 6px; width: 32px; height: 32px;" title="刪除" onclick="deleteLinkOrder('${doc.id}'); event.stopPropagation();">
                                     <span class="material-symbols-rounded" style="font-size: 18px; color: #64748b;">delete</span>
                                 </button>
@@ -6389,7 +6543,7 @@ ${!rule.method.includes('宅配') ? `
 
     // --- 連結代收訂單管理功能 (Card Orders) ---
 
-    function viewLinkOrderDetails(order) {
+    async function viewLinkOrderDetails(order) {
         const dateStr = formatFullDateTime(order.created_at);
         const logiType = order.logistics || order.logistics_type || '未填寫';
         const logiAddr = order.address || order.store_id || order.shipping_address || '-';
@@ -6461,9 +6615,12 @@ ${!rule.method.includes('宅配') ? `
                     <div style="font-weight: bold; color: #4b5563; margin-bottom: 4px;">賣家備註 (回覆)</div>
                     <div style="white-space: pre-wrap;">${order.seller_note}</div>
                 </div>` : ''}
+                <hr style="border: 0; border-top: 1px solid #f1f5f9; margin: 0;">
+                ${emailLogSectionHtml('card_orders', order.id)}
             </div>
         `;
         openModal(`連結訂單詳情`, bodyHtml, `<button class="btn btn-primary" onclick="closeModal()">關閉</button>`);
+        loadEmailLogs();
     }
 
     function editLinkOrder(order) {
