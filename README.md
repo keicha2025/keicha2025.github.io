@@ -50,7 +50,6 @@ bundle exec jekyll build
 
 - `admin.html`（線上入口 `/admin`）：管理員以 Google 登入後使用的管理後台。頁籤包含訂單列表、電話代撥預約、品牌與商品、電話服務方案、物流管道與運費規則、快速結帳賣場、刷卡連結及其訂單、資料備份／還原與系統維護；另有測試區可開啟前台頁面及測試郵件樣式。此頁使用 Firebase Authentication 與 Cloud Firestore，屬於管理入口，不是一般訪客的服務入口。
 - `card-order.html`、`fast.html`、`form-result.html`、`denwa-result.html`、`denwa-pay.html`、`fast-diy-result.html`：依訂單連結或提交流程使用的結帳、付款及結果頁，通常由網站流程導入，不是主要導覽項目。
-- `shop/`：另一組商店前端頁面與程式。
 
 ### 專案目錄與服務實作
 
@@ -58,7 +57,7 @@ bundle exec jekyll build
 - `assets/`、`images/`、`css/`、`js/`：圖片、樣式及前端功能模組（包含 Firebase 初始化、API 與結帳共用程式）。
 - `gas/`：Google Apps Script 後端程式，處理表單／通知等整合。
 - `firebase.json`、`firestore.rules`：Firebase Hosting 與 Cloud Firestore 設定；前台商店、訂單、會員、訂單追蹤及管理功能使用 Firestore，管理功能另使用 Firebase Authentication。
-- `docs/`：操作、維護與部署文件；`reports/`：專案分析與稽核報告；`archive/`：舊版頁面留存；`demo/`：介面示範頁。
+- `docs/`：資料庫結構、訂單狀態、設計規範與部署文件。
 
 ## 發布流程
 

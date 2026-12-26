@@ -134,3 +134,12 @@
 - Document the credential in the deployment guide.
 
 補齊 Firebase Hosting 的 GitHub Actions 部署憑證，推送 `main` 後兩個正式站皆自動部署。
+
+
+## 2026-12-26 — Documentation consistency review
+
+- Describe the unified four-status order model and legacy value mapping; remove unimplemented transition rules.
+- Update order, plan, and fast checkout fields in the database schema to match the code, and remove README references to directories that no longer exist.
+- Remove an outdated Firestore rules comment.
+
+文件與程式碼對照後更新訂單狀態、資料庫欄位與 README 目錄說明。

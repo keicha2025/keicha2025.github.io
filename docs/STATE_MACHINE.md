@@ -1,56 +1,36 @@
-# KEICHA 訂單狀態機定義 (Order State Machine)
+# KEICHA 訂單狀態定義 (Order Status)
 
-本文檔統一描述 KEICHA 系統中各類訂單（ Matcha, Denwa, Card Orders）的合法狀態、意義及其轉換條件。
+本文檔說明 KEICHA 各類訂單使用的狀態值、顯示用語與既有防護。術語對照表的唯一實作是 `js/status-config.js`，修改狀態時先改該檔再更新本文。
 
-## 1. 抹茶代購訂單 (`orders`)
+## 1. 統一四狀態模型
 
-抹茶訂單主要追蹤購買至出貨的生命週期。
+抹茶訂單 (`orders`)、電話代撥預約 (`denwa_orders`)、日本代付 (`proxy_pay_orders`)、刷卡連結訂單 (`card_orders`，欄位為 `payment_status`) 與快速結帳連結 (`fast_checkout_links`，欄位為 `payment_status`) 共用同一組狀態。
 
-| 狀態 (Status) | 中文顯示 | 意義 | 下一步轉換 (Next Allowed) |
-|--------------|---------|-------|------------------------|
-| `pending` | 待處理 | 訂單已建立，尚未確認匯款或尚未採購 | `processing`, `confirmed`, `cancelled` |
-| `processing` | 處理中 | 已審核，商品正在採購/空運中 | `confirmed`, `shipped`, `cancelled` |
-| `confirmed` | 已確認 | 商品已備齊，準備包裝出貨 | `shipped`, `completed`, `cancelled` |
-| `shipped` | 已出貨 | 已交寄給物流業者，等待買家取貨 | `completed`, `cancelled` (特殊情況) |
-| `completed` | 已完成 | 買家已取貨，交易結束 | 無 |
-| `cancelled` | 已取消 | 買家取消或缺貨取消 | 無 |
-| `voided` | 已作廢 | （保留供未來擴充）管理員標記無效 | 無 |
+| 狀態 | 中文顯示 | 標籤樣式 | 意義 |
+| --- | --- | --- | --- |
+| `pending` | 待處理 | 灰 | 訂單已建立，尚未確認或尚未付款 |
+| `confirmed` | 已確認 | 灰 | 已付款或管理員已確認 |
+| `completed` | 已完成 | 綠 | 已出貨、已交付或代撥結案 |
+| `cancelled` | 已取消 | 灰 | 買家取消、缺貨取消或付款失敗 |
 
----
+新資料一律寫入上述四個值。後台 `admin.html` 的狀態選單只提供這四個選項，前台 `order.html` 的訂單進度也以此顯示。
 
-## 2. 專屬連結刷卡訂單 (`card_orders`)
+## 2. 舊值合併對應
 
-Card Orders 的狀態主要定義為 `payment_status`。
+舊資料仍可能帶有下列狀態。系統只做讀取時的顯示對應與批次資料修復 (`admin.html` 的系統維護)，不另設轉換流程。
 
-| 狀態 (Payment Status) | 中文顯示 | 意義 | 下一步轉換 (Next Allowed) |
-|---------------------|---------|-------|------------------------|
-| `pending` | 待處理 | 訂單建立，尚未完成支付 | `paid`, `cancelled` |
-| `paid` | 已確認 | 已透過金流服務完成支付 | `completed`, `cancelled` (退款) |
-| `completed` | 已完成 | 支付完成且服務/商品已交付 | 無 |
-| `cancelled` | 已取消 | 付款逾期、失敗或買家放棄 | 無 |
-| `voided` | 已作廢 | （供未來擴充）測試單或異常單 | 無 |
+| 舊值 | 顯示為 |
+| --- | --- |
+| `待處理`、`quoted`、`已報價` | `pending` 待處理 |
+| `已確認`、`paid`、`已付款`、`processing`、`處理中`、`預約成功` | `confirmed` 已確認 |
+| `已完成`、`結案`、`shipped`、`已出貨` | `completed` 已完成 |
+| `已取消`、`failed`、`失敗` | `cancelled` 已取消 |
 
----
+## 3. 既有防護
 
-## 3. 電話代撥服務訂單 (`denwa_orders`)
+- **已付款防護**：GAS 在產生付款連結前檢查 `payment_status` 或 `status`，已付款或已完成的訂單不會再次建立 ECPay 或 PCHomePay 付款連結。
+- **寫入來源**：`firestore.rules` 只允許帶有 `source_token` 的前台建立訂單；`orders`、`denwa_orders`、`proxy_pay_orders` 的訪客查詢限制單次筆數。
 
-結合服務排程與付款兩階段的特殊狀態。
+## 4. 尚未實作的部分
 
-| 狀態 (Status) | 中文顯示 | 意義 | 下一步轉換 (Next Allowed) |
-|--------------|---------|-------|------------------------|
-| `pending` | 待處理 | 表單提交，管理員尚未報價/確認 | `quoted`, `cancelled` |
-| `quoted` | 已報價 | 已確認可執行並報價，等待付款 | `paid`, `cancelled` |
-| `paid` | 已確認 | 客戶已付款，等待執行代撥 | `processing`, `completed`, `cancelled` |
-| `processing` | 處理中 | 正在進行代撥作業 | `completed`, `failed` |
-| `completed` | 已完成 | 代撥成功並已回報結果 | 無 |
-| `failed` | 失敗 | 代撥失敗（如無位、無接聽） | `cancelled` (視為退款) |
-| `cancelled` | 已取消 | 客戶放棄或無法執行 | 無 |
-
----
-
-## 4. 狀態機轉換規則 (Transition Rules)
-
-設計原則與檢核：
-1. **單向推進**：一般情況下訂單狀態應向前推進，除非發生退貨或退款才可進入 `cancelled`。
-2. **只允許合法轉換**：系統（尤其是 GAS 後端與 Admin UI）在改變狀態時，應對照上表驗證來源狀態是否合法。
-3. **已付款防護**：若 `payment_status` 為 `paid` 或 `completed`，不得再次觸發 ECPay 或 PCHomePay 之付款連結產生流程。
+後台目前可在四個狀態之間任意切換，沒有依來源狀態驗證轉換是否合法，也沒有 `voided` 狀態。若要限制轉換，需在 `admin.html` 與 GAS 同時加上對照表。

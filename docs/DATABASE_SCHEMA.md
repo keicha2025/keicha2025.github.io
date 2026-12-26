@@ -48,12 +48,12 @@
 - `subtotal` (Number): 商品小計
 - `shipping_fee` (Number): 運費
 - `total` (Number): 應付總額
-- `status` (String): `待處理` | `已確認` | `處理中` | `已出貨` | `已完成` | `已取消`
-- `logistics_type` (String): `7-11` | `全家` | `宅配`
+- `status` (String): `pending` (待處理) | `confirmed` (已確認) | `completed` (已完成) | `cancelled` (已取消)。舊資料的中文值與 `processing`、`shipped` 由前台與後台顯示時合併對應，詳見 [訂單狀態](STATE_MACHINE.md)。
+- `logistics_type` (String): 物流渠道，沿用 `shipping_rules` 的 `method` 名稱 (如 `7-11 店到店`、`全家店到店`、`宅配`)
 - `store_id` (String): 6 碼超商店號 (超取專用)
 - `store_note` (String): 超商門市名稱 (超取專用)
 - `shipping_address` (String): 完整收件地址 (宅配專用)
-- `payment_method` (String): `cod` (貨到付款) | `transfer` (銀行轉帳)
+- `payment_method` (String): `cod` (貨到付款)
 - `seller_note` (String): 賣家內部備註
 - `created_at` (Timestamp)
 - `updated_at` (Timestamp)
@@ -68,8 +68,8 @@
 - `name` (String): 方案名稱 (如 `基本方案`)
 - `price` (Number): 方案價格
 - `desc` (String): 方案內容描述
-- `status` (String): `ON` | `OFF`
-- `link` (String): 付款連結 (綠界/第三方支付)
+- `status` (String): `available` (啟用中) | `discontinued` (已停用)。前台與後台讀取時相容舊值 `ON` 和 `OFF`；新寫入使用新值。
+- `link` (String): 付款連結 (綠界 ECPay 或 PChomePay)
 - `display_order` (Number): 排序
 - `created_at` (Timestamp)
 
@@ -90,7 +90,7 @@
 - `plan_name` (String): 選購方案名稱
 - `note` (String): 客戶特殊要求備註
 - `contact_in_japan` (String): 在日期間的聯繫方式 (如飯店名)
-- `status` (String): `待處理` | `已確認` | `已完成` | `已取消`
+- `status` (String): 與 `orders` 相同的 `pending` | `confirmed` | `completed` | `cancelled`，舊值合併對應。
 - `public_reply` (String): 給客戶的公開進度回覆
 - `created_at` (Timestamp)
 - `updated_at` (Timestamp)
@@ -114,7 +114,6 @@
 - `amount` (Number): 快速結帳的預設總金額
 - `items_text` (String): 顯示在結帳頁的商品內容說明
 - `enable_711`, `enable_fami`, `enable_home`: 各物流開關
-- `enable_cod`, `enable_linepay`: 各付款開關
 
 ### `members` - 會員資料 (收件資訊填寫優化)
 用於「電話號碼自動帶入」功能的資料來源。
