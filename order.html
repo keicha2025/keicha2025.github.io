@@ -129,15 +129,6 @@ title: 訂單詳情 | KEICHA
                         <span>小計</span>
                         <span id="display-subtotal" class="font-mono">NT$ 0</span>
                     </div>
-                    <div id="row-proxy-service-fee" class="hidden flex justify-between text-sm text-gray-500 mb-2">
-                        <span>代付服務費</span>
-                        <span id="display-proxy-service-fee" class="font-mono">NT$ 0</span>
-                    </div>
-                    <!-- 郵寄相關費用明細 (預設隱藏) -->
-                    <div id="row-postage-fee" class="hidden flex justify-between text-sm text-gray-500 mb-2">
-                        <span>郵寄服務費</span>
-                        <span id="display-postage-fee" class="font-mono">NT$ 0</span>
-                    </div>
                     <div id="row-shipping-fee" class="flex justify-between text-sm text-gray-500 mb-2">
                         <span id="display-shipping-type">運費</span>
                         <span id="display-shipping-fee" class="font-mono">NT$ 0</span>
@@ -178,44 +169,6 @@ title: 訂單詳情 | KEICHA
                     </div>
                 </div>
 
-                <!-- Proxy Pay Specific Info -->
-                <div id="proxy-pay-info" class="hidden grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                        <label class="text-[11px] font-bold text-gray-400 uppercase mb-1 block">LINE / 蝦皮名稱</label>
-                        <p id="display-proxy-user" class="font-medium">-</p>
-                    </div>
-                    <div>
-                        <label class="text-[11px] font-bold text-gray-400 uppercase mb-1 block">聯絡信箱</label>
-                        <p id="display-proxy-email" class="font-medium font-mono">-</p>
-                    </div>
-                    <div>
-                        <label class="text-[11px] font-bold text-gray-400 uppercase mb-1 block">超商系統</label>
-                        <p id="display-proxy-store" class="font-medium">-</p>
-                    </div>
-                    <!-- 寄送資訊 (代付訂單專用) -->
-                    <div id="proxy-shipping-details" class="md:col-span-2 hidden grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-gray-50">
-                        <div>
-                            <label class="text-[11px] font-bold text-gray-400 uppercase mb-1 block">運送方式</label>
-                            <p id="display-proxy-method" class="font-medium">-</p>
-                        </div>
-                        <div>
-                            <label class="text-[11px] font-bold text-gray-400 uppercase mb-1 block">收件姓名</label>
-                            <p id="display-proxy-recipient" class="font-medium">-</p>
-                        </div>
-                        <div>
-                            <label class="text-[11px] font-bold text-gray-400 uppercase mb-1 block">聯絡電話</label>
-                            <p id="display-proxy-phone" class="font-medium font-mono">-</p>
-                        </div>
-                        <div class="md:col-span-2">
-                            <label class="text-[11px] font-bold text-gray-400 uppercase mb-1 block">收件地址</label>
-                            <p id="display-proxy-address" class="font-medium">-</p>
-                        </div>
-                    </div>
-                    <!-- 備註 (如有) -->
-                    <div id="row-proxy-remarks" class="md:col-span-2 hidden">
-                        <label class="text-[11px] font-bold text-gray-400 uppercase mb-1 block">備註</label>
-                        <p id="display-proxy-remarks" class="font-medium whitespace-pre-line">-</p>
-                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -299,7 +252,7 @@ title: 訂單詳情 | KEICHA
 
         try {
             // Cross-collection search using tracking_code
-            const collections = ['orders', 'denwa_orders', 'card_orders', 'proxy_pay_orders'];
+            const collections = ['orders', 'denwa_orders', 'card_orders'];
             let orderData = null;
             let orderType = '';
 
@@ -357,13 +310,11 @@ title: 訂單詳情 | KEICHA
         // 2. Info Section
         const infoSectionTitle = document.getElementById('info-section-title');
         const standardInfo = document.getElementById('standard-info');
-        const proxyPayInfo = document.getElementById('proxy-pay-info');
         const denwaInfo = document.getElementById('denwa-specific-info');
 
         if (type === 'denwa_orders') {
             if (infoSectionTitle) infoSectionTitle.innerText = '詳細資訊';
             if (standardInfo) standardInfo.classList.add('hidden');
-            if (proxyPayInfo) proxyPayInfo.classList.add('hidden');
             if (denwaInfo) {
                 denwaInfo.classList.remove('hidden');
                 denwaInfo.classList.remove('pt-4', 'border-t', 'border-gray-50'); // 重置樣式以適應主區域
@@ -398,40 +349,9 @@ title: 訂單詳情 | KEICHA
                     </div>
                 `;
             }
-        } else if (type === 'proxy_pay_orders') {
-            if (infoSectionTitle) infoSectionTitle.innerText = '詳細資訊';
-            if (standardInfo) standardInfo.classList.add('hidden');
-            if (proxyPayInfo) proxyPayInfo.classList.remove('hidden');
-            
-            setText('display-proxy-user', data.line_name || data.shopee_name || '-');
-            setText('display-proxy-email', data.email || '-');
-            setText('display-proxy-store', data.store_system || '-');
-
-
-            // 顯示寄送細節 (若有)
-            const proxyShippingDetails = document.getElementById('proxy-shipping-details');
-            if (proxyShippingDetails && (data.shipping_method || data.recipient_name)) {
-                proxyShippingDetails.classList.remove('hidden');
-                setText('display-proxy-method', data.shipping_method || '-');
-                setText('display-proxy-recipient', data.recipient_name || '-');
-                setText('display-proxy-phone', data.recipient_phone || '-');
-                setText('display-proxy-address', data.shipping_address || '-');
-            }
-
-            // 處理備註
-            const rowRemarks = document.getElementById('row-proxy-remarks');
-            if (data.remarks && data.remarks.trim() !== '') {
-                if (rowRemarks) {
-                    rowRemarks.classList.remove('hidden');
-                    setText('display-proxy-remarks', data.remarks);
-                }
-            } else if (rowRemarks) {
-                rowRemarks.classList.add('hidden');
-            }
         } else {
             if (infoSectionTitle) infoSectionTitle.innerText = '收件資訊';
             if (standardInfo) standardInfo.classList.remove('hidden');
-            if (proxyPayInfo) proxyPayInfo.classList.add('hidden');
             if (denwaInfo) denwaInfo.classList.add('hidden');
 
             setText('display-name', data.name || data.customer_name || '未填寫');
@@ -481,46 +401,17 @@ title: 訂單詳情 | KEICHA
         }
 
         // 4. Budget Logic
-        const total = data.total || data.amount || data.total_twd || 0;
+        const total = data.total || data.amount || 0;
         let subtotal = 0;
         let shipping = 0;
-
-        const rowProxyFee = document.getElementById('row-proxy-service-fee');
-        const rowPostage = document.getElementById('row-postage-fee');
-
-        if (type === 'proxy_pay_orders') {
-            subtotal = data.jpy_cost_twd || 0;
-            
-            // 代付服務費
-            if (rowProxyFee) {
-                rowProxyFee.classList.remove('hidden');
-                setText('display-proxy-service-fee', `NT$ ${(data.service_fee_twd || 0).toLocaleString()}`);
-            }
-
-            // 郵寄服務費
-            if (data.shipping_postage_fee_twd > 0) {
-                if (rowPostage) rowPostage.classList.remove('hidden');
-                setText('display-postage-fee', `NT$ ${data.shipping_postage_fee_twd.toLocaleString()}`);
-            } else if (rowPostage) {
-                rowPostage.classList.add('hidden');
-            }
-
-            // 運費
-            shipping = data.shipping_fee_twd || 0;
-            setText('display-shipping-type', `運費 (${data.shipping_method || '代領寄送'})`);
+        // 一般訂單邏輯 (保持相容)
+        subtotal = data.subtotal || data.base_amount || (data.total - (data.shipping_fee || 0)) || 0;
+        shipping = data.shipping_fee || data.shipping || 0;
+        
+        if (data.logistics_type || data.logistics) {
+            setText('display-shipping-type', `運費 (${data.logistics_type || data.logistics})`);
         } else {
-            // 一般訂單邏輯 (保持相容)
-            subtotal = data.subtotal || data.base_amount || (data.total - (data.shipping_fee || 0)) || 0;
-            shipping = data.shipping_fee || data.shipping || 0;
-            
-            if (rowProxyFee) rowProxyFee.classList.add('hidden');
-            if (rowPostage) rowPostage.classList.add('hidden');
-            
-            if (data.logistics_type || data.logistics) {
-                setText('display-shipping-type', `運費 (${data.logistics_type || data.logistics})`);
-            } else {
-                setText('display-shipping-type', '運費');
-            }
+            setText('display-shipping-type', '運費');
         }
 
         setText('display-subtotal', `NT$ ${subtotal.toLocaleString()}`);
@@ -564,8 +455,7 @@ title: 訂單詳情 | KEICHA
         }
 
         // 6. Repay Button Logic
-        if ((type === 'card_orders' && data.payment_status === 'pending') || 
-            (type === 'proxy_pay_orders' && data.status === 'pending')) {
+        if (type === 'card_orders' && data.payment_status === 'pending') {
             const btnRepay = document.getElementById('btn-repay');
             if (btnRepay) btnRepay.classList.remove('hidden');
         }

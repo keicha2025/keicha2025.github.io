@@ -268,49 +268,6 @@ keywords: KEICHA, 訂單追蹤, 訂單查詢, 貨況, 預購, 抹茶代購
                     }));
                 });
 
-                // --- 4. 查詢 'proxy_pay_orders' 集合 (日本代付) ---
-                if (rawOrderId) {
-                    searchPromises.push(db.collection('proxy_pay_orders').where('order_id', '==', rawOrderId).limit(1).get().then(snap => {
-                        snap.forEach(doc => {
-                            const data = doc.data();
-                            if (!results.find(r => r.orderId === data.order_id)) {
-                                results.push({
-                                    orderId: data.order_id || doc.id,
-                                    item: `日本代付 - ${data.service_type || '一般代付'}`,
-                                    amount: data.total_twd || 0,
-                                    baseAmount: data.total_twd || 0,
-                                    shippingFee: 0,
-                                    status: STATUS_MAP[data.status] || data.status || '待處理',
-                                    sellerNote: data.public_reply || data.seller_note || '',
-                                    trackingCode: data.tracking_code || data.order_id || doc.id || '',
-                                    createdAt: data.created_at || data.submit_time || data.created_time || 0
-                                });
-                            }
-                        });
-                    }));
-                }
-                
-                uniquePhoneVariants.forEach(variant => {
-                    searchPromises.push(db.collection('proxy_pay_orders').where('phone', '==', variant).limit(20).get().then(snap => {
-                        snap.forEach(doc => {
-                            const data = doc.data();
-                            if (!results.find(r => r.orderId === data.order_id)) {
-                                results.push({
-                                    orderId: data.order_id || doc.id,
-                                    item: `日本代付 - ${data.service_type || '一般代付'}`,
-                                    amount: data.total_twd || 0,
-                                    baseAmount: data.total_twd || 0,
-                                    shippingFee: 0,
-                                    status: STATUS_MAP[data.status] || data.status || '待處理',
-                                    sellerNote: data.public_reply || data.seller_note || '',
-                                    trackingCode: data.tracking_code || data.order_id || doc.id || '',
-                                    createdAt: data.created_at || data.submit_time || data.created_time || 0
-                                });
-                            }
-                        });
-                    }));
-                });
-
                 await Promise.all(searchPromises);
 
                 if (results.length > 0) {

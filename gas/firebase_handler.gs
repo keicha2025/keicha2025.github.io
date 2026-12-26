@@ -9,7 +9,7 @@
 // 設定區
 // ==========================================
 const ADMIN_EMAIL = 'wj209ing@gmail.com';
-const ALLOWED_TEST_RECIPIENTS = ['wj209ing@gmail.com', 'wj370ing@gmail.com'];
+const ALLOWED_TEST_RECIPIENTS = ['wj209ing@gmail.com', 'keicha.nihoncha@gmail.com'];
 const SENDER_ALIAS = 'keicha.nihoncha@gmail.com';
 const BRAND_COLOR = '#6ea44c'; // 抹茶綠
 const LINE_ID = '@366qwylw';
@@ -442,16 +442,11 @@ function handleRepayOrder(payload) {
   
   // 嘗試從各個集合抓取資料
   let order = getFirestoreDocumentById('card_orders', repay_order_id);
-  let isProxyPay = false;
   
   if (!order) {
     order = getFirestoreDocumentById('denwa_orders', repay_order_id);
   }
   
-  if (!order) {
-    order = getFirestoreDocumentById('proxy_pay_orders', repay_order_id);
-    if (order) isProxyPay = true;
-  }
   
   if (!order) return createJSONResponse(false, '找不到訂單資料');
   
@@ -460,38 +455,23 @@ function handleRepayOrder(payload) {
     return createJSONResponse(false, '訂單已完成付款，請勿重複支付');
   }
 
-  // 取得相對應的連結或代付設定
   let config;
-  if (isProxyPay) {
-    const proxyConfig = getFirestoreDocumentById('config', 'proxy_pay');
-    config = {
-      payment_provider: (proxyConfig && proxyConfig.payment_provider) ? proxyConfig.payment_provider : 'PCHomePay',
-      title: order.service_type || '日本代付服務',
-      enabled_methods: (proxyConfig && proxyConfig.enabled_methods) ? proxyConfig.enabled_methods : ['ATM']
-    };
-  } else {
-    const linkId = order.link_id;
-    config = fetchFirestoreDocument('card_orders_links', 'suffix', linkId || 'default');
-  }
+  const linkId = order.link_id;
+  config = fetchFirestoreDocument('card_orders_links', 'suffix', linkId || 'default');
   
-  const totalAmount = order.amount || order.total || order.total_twd || 0;
+  const totalAmount = order.amount || order.total || 0;
   const tradeDesc = config ? config.title : (order.merchant_name || 'KEICHA 訂單');
   const repaySuffix = 'R' + Math.floor(Math.random() * 90 + 10); 
   const gasUrl = ScriptApp.getService().getUrl();
 
-  // 如果原本就是 PCHome Pay 訂單，或設定為 PCHome Pay (代付)
+  // 如果連結設定為 PChome Pay
   if (config && config.payment_provider === 'PCHomePay') {
     const props = PropertiesService.getScriptProperties();
     const appId = props.getProperty('PCHOMEPAY_APP_ID');
     const secret = props.getProperty('PCHOMEPAY_SECRET');
     
     // 決定付款方式
-    let pay_type = ["ATM"]; // 預設 ATM
-    if (isProxyPay && config.enabled_methods) {
-      pay_type = config.enabled_methods;
-    } else {
-      pay_type = (order.payment_method === 'ATM') ? ["ATM"] : ["CARD"];
-    }
+    const pay_type = (order.payment_method === 'ATM') ? ["ATM"] : ["CARD"];
     
     const tokenObj = getPCHomePayToken(appId, secret);
     if (tokenObj.success) {
@@ -529,16 +509,7 @@ function handleRepayOrder(payload) {
   }
 
   // 預設走 ECPay 邏輯
-  let choosePayment = 'ALL';
-  if (isProxyPay && config.enabled_methods) {
-    if (config.enabled_methods.length === 1) {
-      choosePayment = (config.enabled_methods[0] === 'ATM') ? 'ATM' : 'Credit';
-    } else {
-      choosePayment = 'ALL';
-    }
-  } else {
-    choosePayment = (order.payment_method === 'ATM') ? 'ATM' : 'Credit';
-  }
+  const choosePayment = (order.payment_method === 'ATM') ? 'ATM' : 'Credit';
 
   const html = generateECPayForm({
     MerchantTradeNo: repay_order_id + repaySuffix,

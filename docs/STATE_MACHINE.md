@@ -4,7 +4,7 @@
 
 ## 1. 統一四狀態模型
 
-抹茶訂單 (`orders`)、電話代撥預約 (`denwa_orders`)、日本代付 (`proxy_pay_orders`)、刷卡連結訂單 (`card_orders`，欄位為 `payment_status`) 共用同一組狀態。
+抹茶訂單 (`orders`)、電話代撥預約 (`denwa_orders`)、刷卡連結訂單 (`card_orders`，欄位為 `payment_status`) 共用同一組狀態。
 
 | 狀態 | 中文顯示 | 標籤樣式 | 意義 |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@
 ## 3. 既有防護
 
 - **已付款防護**：GAS 在產生付款連結前檢查 `payment_status` 或 `status`，已付款 (`paid`) 或已完成的訂單不會再次建立 ECPay 或 PCHomePay 付款連結。
-- **寫入來源**：`firestore.rules` 只允許帶有 `source_token` 的前台建立訂單；`orders`、`denwa_orders`、`proxy_pay_orders` 的訪客查詢限制單次筆數。
+- **寫入來源**：`firestore.rules` 只允許帶有 `source_token` 的前台建立訂單；`orders`、`denwa_orders` 的訪客查詢限制單次筆數。
 
 ## 4. 尚未實作的部分
 

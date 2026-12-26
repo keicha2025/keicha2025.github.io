@@ -40,7 +40,6 @@ if (typeof MatchaStatus !== 'undefined') {
 STATUS_CONFIG.denwa = STATUS_CONFIG.orders;
 STATUS_CONFIG.links = STATUS_CONFIG.orders;
 STATUS_CONFIG.cardorders = STATUS_CONFIG.orders;
-STATUS_CONFIG.proxy_pay = STATUS_CONFIG.orders;
 STATUS_CONFIG.cardlinks = {
     'available': { label: '啟用中', class: 'available' }, // 綠色
     'discontinued': { label: '已停用', class: 'cancelled' }

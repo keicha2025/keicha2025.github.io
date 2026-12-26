@@ -833,7 +833,6 @@ title: KEICHA 管理後台
         border: 2px solid #6ea44c;
     }
 
-    /* 代付分頁頭部排版 */
     .list-header-container {
         display: flex;
         justify-content: space-between;
@@ -1831,28 +1830,6 @@ title: KEICHA 管理後台
         }
     }
 
-    /**
-     * 代付費用調整預覽
-     */
-    function updateProxyPayTotalPreview(originalFee, originalTotal) {
-        const newFee = parseFloat(document.getElementById('proxyPayServiceFee').value) || 0;
-        const diff = newFee - originalFee;
-        const newTotal = originalTotal + diff;
-        
-        const previewVal = document.getElementById('previewNewTotal');
-        const previewDiff = document.getElementById('previewDiff');
-        const container = document.getElementById('proxyTotalPreview');
-        
-        if (previewVal) previewVal.innerText = `NT$ ${newTotal.toLocaleString()}`;
-        if (previewDiff) {
-            const sign = diff >= 0 ? '+' : '';
-            previewDiff.innerText = `(${sign}${diff.toLocaleString()})`;
-            // 灰色代表減少，品牌綠代表增加
-            previewDiff.style.color = diff < 0 ? '#94a3b8' : '#6ea44c';
-        }
-        
-        if (container) container.classList.add('show');
-    }
     let isBatchEditing = false;
 
     // 批次操作全局狀態

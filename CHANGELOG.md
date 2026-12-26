@@ -151,3 +151,11 @@
 - Add `keicha.nihoncha@gmail.com` to the admin allowlist in `admin.html` and in the Firestore rules.
 
 補齊資料庫說明文件，並將 `keicha.nihoncha@gmail.com` 加入後台與資料庫的管理員名單。
+
+
+## 2026-12-26 — Remove the proxy payment service and an administrator account
+
+- Remove the Japan proxy payment order lookup, order page, tracking, repay, and Firestore rule code; drop it from the status and schema documentation.
+- Remove `wj370ing@gmail.com` from the Firestore rules and the test email recipients.
+
+日本代付業務結束，移除相關程式與說明，並移除 `wj370ing@gmail.com` 的權限。

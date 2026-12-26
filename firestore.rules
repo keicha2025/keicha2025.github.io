@@ -26,11 +26,6 @@ service cloud.firestore {
       allow get: if true;
       allow list: if request.query.limit <= 20; 
     }
-    match /proxy_pay_orders/{docId} { 
-      allow create: if request.resource.data.source_token == 'keicha_2025_web_auth';
-      allow get: if true;
-      allow list: if request.query.limit <= 20; 
-    }
     match /card_orders/{docId} {
       allow create: if request.resource.data.source_token == 'keicha_2025_web_auth';
       allow read: if true; 
@@ -51,7 +46,6 @@ service cloud.firestore {
     // 4. 管理員權限
     match /orders/{docId} { allow read, write: if isAdmin(); }
     match /denwa_orders/{docId} { allow read, write: if isAdmin(); }
-    match /proxy_pay_orders/{docId} { allow read, write: if isAdmin(); }
     match /matcha_brands/{docId} { allow write: if isAdmin(); }
     match /matcha_products/{docId} { allow write: if isAdmin(); }
     match /denwa_plans/{docId} { allow write: if isAdmin(); }
@@ -65,7 +59,6 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null && (
         request.auth.token.email == 'wj209ing@gmail.com' ||
-        request.auth.token.email == 'wj370ing@gmail.com' ||
         request.auth.token.email == 'keicha.nihoncha@gmail.com'
       );
     }

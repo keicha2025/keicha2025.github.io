@@ -5,3 +5,4 @@
 - KEICHA 正式發布僅限 GitHub Pages 與 Firebase Hosting 的 `keicha-membership-system.web.app`（`live`）。兩站共用 `main` 的同一份建置產物。Firebase Actions 憑證存於 GitHub `firebase-hosting` 環境 secret，使用僅具 Firebase Hosting 管理員角色的服務帳戶 `github-actions-hosting`（建立與 IAM 綁定皆免費）。憑證缺少或失效時，依部署指南用既有產物補發。
 - 管理員帳號為 `wj209ing@gmail.com` 與 `keicha.nihoncha@gmail.com`，列於 `admin.html` 的 `ALLOWED_ADMINS` 與 `firestore.rules` 的 `isAdmin()`；新增時兩處都要改，且 Firestore 規則需另行手動發布。
 - 訂單維持統一四狀態，後台不限制狀態間的轉換（2026-12-26 確認不加限制）。
+- 日本代付 (`proxy_pay_orders`、`config/proxy_pay`) 業務已於 2026-12-26 結束，相關程式與說明已移除，勿再新增。Firestore 內的舊代付訂單資料未刪除，且已無存取權限。

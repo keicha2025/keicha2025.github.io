@@ -169,9 +169,6 @@
 - `request_id` (String): 防止重複送出的識別碼
 - `created_at` (Timestamp)
 
-### `proxy_pay_orders` - 日本代付訂單
-本儲存庫只讀取與產生補款連結，訂單由其他系統建立。`order_id`、`phone`、`status` (`pending` 等)、`service_type` 為查詢與顯示使用的欄位；補款時另以 `payment_status` 判斷是否已付款。
-
 ### `order_counters` - 訂單編號計數器
 - **ID**: 日期代碼。前台為「前綴字元 + `YYMMDD`」(如 `M251226`)，GAS 為 `YYMMDD`
 - `count` (Number): 當日已編到第幾號，交易遞增後組成訂單編號
@@ -181,10 +178,6 @@
 - `name` (String): 管道名稱 (如 `7-11 店到店`、`全家 店到店`、`宅配到府`)，`shipping_rules` 的 `method` 與 `fast_checkout_links` 的 `enabled_methods` 以此對應
 - `query_url` (String): 門市或貨單查詢連結，可為空
 - `created_at`, `updated_at` (Timestamp)
-
-### `config` - 系統設定
-- **ID**: 設定名稱
-- `proxy_pay`: 日本代付的付款設定，GAS 讀取 `payment_provider` (預設 `PCHomePay`) 與 `enabled_methods` (預設 `['ATM']`)
 
 ### `members` - 會員資料 (收件資訊填寫優化)
 用於「電話號碼自動帶入」功能的資料來源。
