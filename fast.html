@@ -368,7 +368,12 @@ title: KEICHA 快速結帳
     function enterPortal() {
         const code = document.getElementById('portal-input').value.trim();
         if (!code) return;
-        window.location.search = `?id=${code}`;
+        const params = new URLSearchParams({ id: code });
+        // 保留測試參數，讓後台「測試」頁籤的自動帶入在進入賣場後仍生效
+        if (new URLSearchParams(window.location.search).get('test_fill') === '1') {
+            params.set('test_fill', '1');
+        }
+        window.location.search = params.toString();
     }
 
     document.addEventListener('DOMContentLoaded', async () => {

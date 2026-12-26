@@ -1662,8 +1662,8 @@ title: KEICHA 管理後台
                 <div class="form-group" style="margin-bottom: 24px;">
                     <label class="form-label">測試收件信箱</label>
                     <input type="email" id="testEmailRecipient" class="admin-input"
-                        placeholder="例如：your-email@example.com" value="">
-                    <p style="font-size: 0.75rem; color: #9ca3af; margin-top: 4px;">※ 請輸入您可以用來確認樣式的電子信箱。</p>
+                        placeholder="管理員信箱" value="">
+                    <p id="testEmailRecipientHint" style="font-size: 0.75rem; color: #9ca3af; margin-top: 4px;"></p>
                 </div>
 
                 <div
@@ -1719,14 +1719,6 @@ title: KEICHA 管理後台
                         <h3 style="margin: 0 0 12px 0; font-size: 0.95rem; font-weight: 700; color: #334155;">刷卡/付款
                             (Payment)</h3>
                         <div style="display: flex; flex-direction: column; gap: 8px;">
-                            <label
-                                style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem;">
-                                <input type="checkbox" name="emailScenario" value="payment_link_buyer"> 付款資訊 (客戶版)
-                            </label>
-                            <label
-                                style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem;">
-                                <input type="checkbox" name="emailScenario" value="payment_link_admin"> 新刷卡訂單 (管理員版)
-                            </label>
                             <label
                                 style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem;">
                                 <input type="checkbox" name="emailScenario" value="payment_success_buyer"> 付款成功 (客戶版)
@@ -1812,6 +1804,8 @@ title: KEICHA 管理後台
     const provider = new firebase.auth.GoogleAuthProvider();
 
     const ALLOWED_ADMINS = ['wj209ing@gmail.com', 'keicha.nihoncha@gmail.com'];
+    document.getElementById('testEmailRecipientHint').innerText =
+        `※ 僅限發送至管理員信箱（${ALLOWED_ADMINS.join('、')}）。`;
     let currentUser = null;
 
     /**
@@ -5418,10 +5412,14 @@ ${!rule.method.includes('宅配') ? `
                 scenarios: selectedScenarios
             }, idToken);
 
-            if (result.success) {
-                KUI.alert('測試信件已全數發送完畢，請至該信箱查看。');
+            const sent = result.successCount || 0;
+            const failed = Array.isArray(result.errors) ? result.errors : [];
+            if (sent === selectedScenarios.length) {
+                KUI.alert(`測試信件已全數發送完畢（${sent} 封），請至該信箱查看。`);
+            } else if (sent > 0) {
+                KUI.alert(`已發送 ${sent} 封，另有 ${failed.length} 封失敗：\n${failed.join('\n')}`);
             } else {
-                throw new Error(result.error || '發送失敗');
+                throw new Error(result.error || (failed.length ? failed.join('\n') : '發送失敗'));
             }
         } catch (error) {
             console.error('[TestEmail] Error:', error);

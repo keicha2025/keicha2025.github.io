@@ -60,69 +60,95 @@ const API = {
         const params = new URLSearchParams(window.location.search);
         if (params.get('test_fill') !== '1') return;
 
-        console.log('[TestFill] 偵測到測試參數，開始自動填入資料...');
+        console.log('[TestFill] 偵測到測試參數，等待頁面載入完成後自動填入資料...');
 
-        setTimeout(() => {
-            const fieldMap = {
-                // 姓名類
-                'input-name': 't-測試姓名',
-                'name': 't-測試姓名',
-                'customerName': 't-測試姓名',
+        const fieldMap = {
+            // 姓名類
+            'input-name': 't-測試姓名',
+            'name': 't-測試姓名',
+            'customerName': 't-測試姓名',
 
-                // 電話類
-                'input-phone': '0912345678',
-                'phone': '0912345678',
-                'tel': '0912345678',
+            // 電話類
+            'input-phone': '0912345678',
+            'phone': '0912345678',
+            'tel': '0912345678',
 
-                // Email
-                'input-email': 'test@example.com',
-                'email': 'test@example.com',
+            // Email
+            'input-email': 'test@example.com',
+            'email': 'test@example.com',
 
-                // LINE
-                'input-line': 't-line-id',
-                'line': 't-line-id',
-                'line_id': 't-line-id',
+            // LINE
+            'input-line': 't-line-id',
+            'line': 't-line-id',
+            'line_id': 't-line-id',
+            'lineName': 't-line-id',
 
-                // 備註 / 地址
-                'input-note': 't-這是一則測試備註',
-                'note': 't-這是一則測試備註',
-                'comment': 't-這是一則測試備註',
-                'address': 't-測試地址區街路123號',
+            // 備註 / 地址
+            'input-note': 't-這是一則測試備註',
+            'note': 't-這是一則測試備註',
+            'comment': 't-這是一則測試備註',
+            'address': 't-測試地址區街路123號',
 
-                // 超商相關 (ID 可能因頁面而異)
-                'store-id-7-11': '000711',
-                'store-name-7-11': 't-測試門市(7-11)',
-                'store-id-family': '000123',
-                'store-name-family': 't-測試門市(全家)',
-                'store_id': '000711',
-                'store_name': 't-測試門市'
-            };
+            // 自填單 (diy)
+            'input-items': 't-測試商品 x1',
+            'input-amount': '1000',
+
+            // 電話代撥表單 (denwa-form)
+            'shopName': 't-測試餐廳',
+            'bookingName': 'TEST TAIWAN',
+            'japanContact': 't-測試飯店'
+        };
+
+        const setField = (el, value) => {
+            el.value = value;
+            // 觸發 input 事件讓頁面的監聽器更新金額與草稿
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+
+        const fill = () => {
+            // 物流卡片由 Firestore 資料動態產生，依實際的物流名稱帶入店號
+            const cards = Array.from(document.querySelectorAll('.logistics-card'));
+            const card = cards.find(c => (c.dataset.method || '').includes('7-11')) || cards[0];
+            if (card) {
+                card.click();
+                const m = card.dataset.method;
+                const storeId = document.getElementById(`store-id-${m}`);
+                const storeNote = document.getElementById(`store-note-${m}`);
+                const storeAddr = document.getElementById(`store-addr-${m}`);
+                if (storeId) setField(storeId, '000711');
+                if (storeNote) setField(storeNote, 't-測試門市');
+                if (storeAddr) setField(storeAddr, 't-測試地址區街路123號');
+            }
 
             for (const [id, value] of Object.entries(fieldMap)) {
                 const el = document.getElementById(id);
-                if (el) {
-                    el.value = value;
-                    // 觸發 input 事件讓 Vue/React 或其它監聽器更新
-                    el.dispatchEvent(new Event('input', { bubbles: true }));
-                    el.dispatchEvent(new Event('change', { bubbles: true }));
-                }
-            }
-
-            // 處理 diy.html 這種特殊的 checkbox/radio 或特定的物流選擇
-            const logistics711 = document.querySelector('input[value*="7-11"]');
-            if (logistics711) {
-                logistics711.click();
-            } else {
-                const logisticsFM = document.querySelector('input[value*="全家"]');
-                if (logisticsFM) logisticsFM.click();
+                if (el) setField(el, value);
             }
 
             console.log('[TestFill] 填入完成');
-        }, 1000); // 延遲 1 秒確保頁面載入/Firebase 資料初始化完成
+        };
+
+        // 表單與物流選項在 Firestore 資料抵達後才出現，最長等待 20 秒
+        const deadline = Date.now() + 20000;
+        const timer = setInterval(() => {
+            const portal = document.getElementById('portal-mask');
+            if (portal && getComputedStyle(portal).display !== 'none') {
+                // 快速結帳的賣場代碼入口頁，尚無表單可填
+                clearInterval(timer);
+                return;
+            }
+            const planReady = !!document.querySelector('input[name="paymentPlan"]');
+            const cardsReady = document.querySelectorAll('.logistics-card').length > 0;
+            if (planReady || cardsReady || Date.now() > deadline) {
+                clearInterval(timer);
+                // 讓頁面先完成草稿與會員資料帶入，再覆蓋為測試資料
+                setTimeout(fill, 300);
+            }
+        }, 300);
     }
 };
 
-// 頁面載入後自動偵測
 window.addEventListener('DOMContentLoaded', () => {
     if (window.API && typeof window.API.initTestFill === 'function') {
         window.API.initTestFill();

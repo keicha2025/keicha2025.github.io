@@ -167,3 +167,13 @@
 - Allow only administrators to read and write `email_logs` in `firestore.rules` and document the collection.
 
 後台寄出的每封信都會存成紀錄，詳情視窗最下方新增「寄信記錄」。寄信按鈕改為信封圖示，並在抹茶訂單與連結訂單也提供。電話代撥寄信後仍會結案，其他訂單只寄信、不改狀態。
+
+
+## 2026-12-26 — Repair the admin testing tab
+
+- Remove the two payment link scenarios that have no template on the backend, and show the actual sent and failed counts of a test email batch instead of always reporting success.
+- State that test emails can only go to the administrator mailboxes.
+- Fill the test data after the page has loaded its settings, pick the logistics card by its real name, and also fill the store number, items, amount, restaurant, and booking name.
+- Keep the test flag when entering a store code on the fast checkout entry page.
+
+後台「測試」頁籤恢復可用：移除兩個失效的測試信選項並顯示實際寄送結果，自動帶入測試資料改為等頁面載入後填入物流與必填欄位。
